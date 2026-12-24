@@ -14,3 +14,6 @@ patch('node_modules/zapo-js/dist/protocol/media.js', s => s.includes('Chat Wallp
 patch('node_modules/zapo-js/dist/message/encode/content.js', s => s.includes('chatThemeSetting') ? s :
   s.replace("function resolveEncMediaTypeFrom(msg) {\n    if (msg.imageMessage)",
     "function resolveEncMediaTypeFrom(msg) {\n    if (msg.protocolMessage?.chatThemeSetting)\n        return 'chat_theme';\n    if (msg.imageMessage)"))
+patch('node_modules/zapo-js/dist/message/encode/content.js', s => s.includes("chatThemeSetting)\n        return constants_1.WA_STANZA_MSG_TYPES.MEDIA") ? s :
+  s.replace("    if (msg.extendedTextMessage?.matchedText",
+    "    if (msg.protocolMessage?.chatThemeSetting) {\n        return constants_1.WA_STANZA_MSG_TYPES.MEDIA;\n    }\n    if (msg.extendedTextMessage?.matchedText"))
