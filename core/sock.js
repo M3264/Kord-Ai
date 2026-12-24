@@ -519,6 +519,7 @@ const startSock = async () => {
             if (pm.type === 0) await antidelete(sock, m, { store: st })
             if (pm.editedMessage && (!msgId || m.key?.id !== msgId.id)) {
                 await handleEdit(m, sock, st, config, ownerJid)
+                await require('./func').handleAntilinkEdit(m, sock, st).catch(() => {})
             }
         } catch (e) {
             console.error('protocol route error', e)
@@ -540,6 +541,7 @@ const startSock = async () => {
                 m.message = { protocolMessage: { key: { remoteJid: ev.key.remoteJid, id: ev.targetMessageId, participant: ev.key.participant }, editedMessage: ev.decrypted?.message } }
                 if (!msgId || ev.targetMessageId !== msgId.id) {
                     await handleEdit(m, sock, st, config, ownerJid)
+                    await require('./func').handleAntilinkEdit(m, sock, st).catch(() => {})
                 }
             }
         } catch (e) {
