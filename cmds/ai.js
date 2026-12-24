@@ -301,17 +301,23 @@ kord({
     }, 1000)
 
     const notice = await keyNotice()
-    if (notice) return await m.send(notice.trim(), { linkPreview: false })
+    if (notice) {
+      clearInterval(typingInterval)
+      m.client.sendPresenceUpdate("paused", m.chat).catch(() => {})
+      return await m.send(notice.trim(), { linkPreview: false })
+    }
 
     try {
       const response = await chatbotResponse(text, m.chat, m, m.client, store)
       clearInterval(typingInterval)
+      m.client.sendPresenceUpdate("paused", m.chat).catch(() => {})
       
       if (response?.trim()) {
         await m.send(response.trim())
       }
     } catch (error) {
       clearInterval(typingInterval)
+      m.client.sendPresenceUpdate("paused", m.chat).catch(() => {})
       console.error("AI response error:", error)
 
       let errorMessage = "rate limit, try again."
