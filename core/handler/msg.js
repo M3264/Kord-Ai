@@ -145,7 +145,7 @@ const handle = async (chatUpdate, sock, store) => {
             msg.key.remoteJid,
             { react: { key: msg.key, text: emoji } },
             { statusJidList: [msg.key.participant] }
-          ).catch(e => console.error('status react failed:', e.message))
+          ).catch(() => {})
         }
       }
       

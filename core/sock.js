@@ -1,3 +1,7 @@
+const _cerr = console.error.bind(console)
+console.error = (...a) => { if (!String(a[0]?.message || a[0] || '').includes('sender key')) _cerr(...a) }
+const _clog = console.log.bind(console)
+console.log = (...a) => { if (!String(a[0]?.message || a[0] || '').includes('sender key')) _clog(...a) }
 const axios = require('axios')
 const path = require('path')
 const fs = require('fs')

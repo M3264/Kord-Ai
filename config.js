@@ -33,7 +33,7 @@ module.exports = {
     RES_TYPE: process.env.RES_TYPE || "poll",
     CMD_REACT: process.env.CMD_REACT || "off",
     MODS: process.env.MODS || "",
-    LIKE_STATUS: process.env.LIKE_STATUS || "on",
+    LIKE_STATUS: process.env.LIKE_STATUS || "off",
     STATUS_EMOJI: process.env.STATUS_EMOJI || "👀,🤍,🥏",
     STARTUP_MSG: process.env.STARTUP_MSG || "off",
     ANTI_EDIT: process.env.ANTI_EDIT || "off",
