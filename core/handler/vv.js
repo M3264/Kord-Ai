@@ -27,7 +27,7 @@ const antivv = async (s, m) => {
         const vv = vvMedia(m.message)
         if (!vv) return
 
-        const mode = String(config().ANTIVV || 'off').toLowerCase()
+        const mode = String(config().ANTIVV || process.env.ANTIVV || 'off').toLowerCase()
         const targets = []
         if (mode === 'owner' || mode === 'on' || mode === 'p') {
             targets.push(`${config().OWNER_NUMBER}@s.whatsapp.net`)

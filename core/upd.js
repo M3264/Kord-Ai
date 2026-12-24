@@ -14,7 +14,7 @@ const cfg = {
     },
     root: path.resolve(__dirname, '..'),
     ver: path.join(path.resolve(__dirname, '..'), '.version'),
-    skip: ['node_modules', 'config.env', 'config.js', '.env', 'session', path.join('..', '../core/session')]
+    skip: ['node_modules', 'config.env', '.env', 'session', path.join('..', '../core/session')]
 }
 
 async function req(url) {
