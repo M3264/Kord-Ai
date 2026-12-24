@@ -15,7 +15,8 @@ const { kord,
         config,
         getData,
         storeData,
-        sleep
+        sleep,
+        prefix
 } = require("../core")
 
 kord({
@@ -26,11 +27,8 @@ cmd: "quote",
 }, async (m, text) => {
   try {
     var q = await m.axios("https://favqs.com/api/qotd")
-    return await m.send(
-    `\`\`\`┏ QUOTE ┓\`\`\`
-    \n\`\`\`${q.quote.body}\`\`\`
-    > ${q.quote.author}`
-    )
+    return await m.sendPillButtons(`\`\`\`┏ QUOTE ┓\`\`\`\n\n\`\`\`${q.quote.body}\`\`\`\n> ${q.quote.author}`,
+      [{ id: `${prefix}quote`, text: '🔄 Another' }], { title: 'Quote' })
   } catch (e) {
     console.log("cmd error", e)
     return await m.sendErr(e)
@@ -45,10 +43,8 @@ cmd: "fact",
 }, async (m, text) => {
   try {
     var f = await m.axios("https://nekos.life/api/v2/fact")
-    return await m.send(
-    `\`\`\`┏ FACT ┓\`\`\`
-    \n\`\`\`${f.fact}\`\`\``
-    )
+    return await m.sendPillButtons(`\`\`\`┏ FACT ┓\`\`\`\n\n\`\`\`${f.fact}\`\`\``,
+      [{ id: `${prefix}fact`, text: '🔄 Another' }], { title: 'Fact' })
   } catch (e) {
     console.log("cmd error", e)
     return await m.sendErr(e)
@@ -123,10 +119,8 @@ cmd: "pickupl|pickupline",
 }, async (m, text) => {
   try {
     var p = await m.axios("https://api.popcat.xyz/pickuplines")
-    return await m.send(
-    `\`\`\`┏ PICKUP-LINE ┓\`\`\`
-    \n\`\`\`${p.pickupline}\`\`\``
-    )
+    return await m.sendPillButtons(`\`\`\`┏ PICKUP-LINE ┓\`\`\`\n\n\`\`\`${p.pickupline}\`\`\``,
+      [{ id: `${prefix}pickupl`, text: '🔄 Another' }], { title: 'Pickup Line' })
   } catch (e) {
     console.log("cmd error", e)
     return await m.sendErr(e)
@@ -141,10 +135,8 @@ cmd: "breakupl|breakupline",
 }, async (m, text) => {
   try {
     var p = await m.axios("https://breakupline-api.vercel.app/")
-    return await m.send(
-    `\`\`\`┏ BREAKUP-LINE ┓\`\`\`
-    \n\`\`\`${p}\`\`\``
-    )
+    return await m.sendPillButtons(`\`\`\`┏ BREAKUP-LINE ┓\`\`\`\n\n\`\`\`${p}\`\`\``,
+      [{ id: `${prefix}breakupl`, text: '🔄 Another' }], { title: 'Breakup Line' })
   } catch (e) {
     console.log("cmd error", e)
     return await m.sendErr(e)
@@ -159,7 +151,7 @@ kord({
 }, async m => {
   try {
     const b = await m.axios("https://api.popcat.xyz/wyr")
-    return await m.client.sendMessage(m.chat, {
+    await m.client.sendMessage(m.chat, {
       poll: {
         name: "Would You Rather?",
         values: [b.ops1, b.ops2],
@@ -168,6 +160,8 @@ kord({
     }, {
       quoted: m
     })
+    return await m.sendPillButtons('_Would you rather... vote above 👆_',
+      [{ id: `${prefix}wyr`, text: '🔄 Another' }], { title: 'Would You Rather?' })
   } catch (e) {
     console.log("cmd error", e)
     return await m.sendErr(e)

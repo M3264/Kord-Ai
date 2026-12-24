@@ -13,6 +13,25 @@ const { kord, wtype, updateConfig, prefix, updateEnv, updateEnvSudo, addEnvSudo,
   
   
   
+async function resolveUsers(m, text) {
+  if (text.trim().toLowerCase() === 'admins') {
+    if (!m.isGroup) return null
+    const admins = await getAdmins(m.client, m.chat)
+    return [...new Set(admins.filter(j => j.endsWith('@s.whatsapp.net')).map(j => j.split('@')[0]))]
+  }
+  const u = m.mentionedJid?.[0] || m.quoted?.senderPn || m.quoted?.sender || (text || '').trim()
+  if (!u) return []
+  if (u.endsWith('@lid') && m.isGroup) {
+    try {
+      const meta = await m.client.groupMetadata(m.chat)
+      const hit = meta.participants.find(x => [x.id, x.jid, x.lid].filter(Boolean).some(v => v.split('@')[0] === u.split('@')[0]))
+      const pn = hit?.phoneNumber || hit?.jid
+      if (pn) return [pn.split('@')[0]]
+    } catch (e) {}
+  }
+  return [u.split('@')[0].replace(/\D/g, '')]
+}
+
 kord({
   cmd: "setvar",
   desc: "set a config in config.env/config.js",
@@ -154,6 +173,7 @@ kord({
 })
 
 async function updateAllConfig(key, value, m) {
+  process.env[key] = value
   const platformInfo = getPlatformInfo()
   if (platformInfo.platform === "render") {
     try {
@@ -285,6 +305,79 @@ function deltog() {
 }
 
 
+function vvtog() {
+  return async (m, text, cmd) => {
+    const allowed = [...myMods().map(x => x + '@s.whatsapp.net'), m.ownerJid]
+    const parts = text.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const opt = parts[0] || ''
+    const flag = parts[1] || ''
+    const { getData, storeData } = require("../core/db")
+
+    if (!opt) {
+      if (config().RES_TYPE.toLowerCase() === "button") {
+        return await m.btnText("*AntiVV Settings*", {
+          [`${cmd} owner`]: "TO OWNER",
+          [`${cmd} chat`]: "THIS CHAT",
+          [`${cmd} off`]: "DISABLE",
+        })
+      } else if (config().RES_TYPE.toLowerCase() === "poll") {
+        return await m.send({
+          name: "*AntiVV Settings*",
+          values: [
+            { name: "To Owner", id: `${cmd} owner` },
+            { name: "This Chat", id: `${cmd} chat` },
+            { name: "Disable", id: `${cmd} off` }
+          ],
+          withPrefix: true,
+          onlyOnce: true,
+          participates: allowed,
+          selectableCount: true,
+        }, {}, "poll")
+      } else {
+        return await m.send(`*Use:* ${cmd} owner/chat/off or phone number\n\n*Options:*\n• owner - Send to owner (all chats)\n• chat - Send in this chat only\n• chat -d - Stop sending in this chat\n• off - Disable everywhere\n• [number] - Send to specific number`)
+      }
+    }
+
+    if (opt === 'chat' || opt === 'g') {
+      let chats = await getData('antivv_chats')
+      if (!Array.isArray(chats)) chats = []
+      if (flag === '-d' || flag === 'off') {
+        chats = chats.filter(c => c !== m.chat)
+        await storeData('antivv_chats', chats)
+        return await m.send(`*_ANTIVV chat disabled here_*`)
+      }
+      if (!chats.includes(m.chat)) chats.push(m.chat)
+      await storeData('antivv_chats', chats)
+      if (config().ANTIVV === 'chat' || config().ANTIVV === 'g') {
+        process.env.ANTIVV = 'off'
+        await updateAllConfig('ANTIVV', 'off', m)
+      }
+      return await m.send(`*_ANTIVV enabled in this chat_*${['owner','on','p'].includes(config().ANTIVV) ? '\n_Owner mode also on, vv goes to both_' : ''}`)
+    }
+
+    if (opt === 'off') {
+      await storeData('antivv_chats', [])
+      if (config().ANTIVV === 'off') return await m.send(`*_ANTIVV disabled everywhere_*`)
+      return await updateAllConfig('ANTIVV', 'off', m)
+    }
+
+    if (['owner', 'on', 'p'].includes(opt) || /^\d+$/.test(opt)) {
+      const val = opt === 'on' || opt === 'p' ? 'owner' : opt
+      if (config().ANTIVV === val) return await m.send(`*AntiVV already set to ${val}..*`)
+      return await updateAllConfig('ANTIVV', val, m)
+    }
+
+    return await m.send(`*Invalid option:* _${opt}_\n_Use: 'owner', 'chat', 'chat -d', 'off', or phone number_`)
+  }
+}
+
+kord({
+  cmd: "antivv|autovv",
+  desc: "configure antivv settings",
+  fromMe: true,
+  type: "config",
+}, vvtog())
+
 kord({
   cmd: "readstatus",
   desc: "turn on/off readstatus",
@@ -323,6 +416,60 @@ kord({
 
 
 kord({
+  cmd: "deleted",
+  desc: "deleted msg by index/chat, -deleted 2, -deleted 234... , -deleted jid@g.us",
+  fromMe: wtype,
+  type: "tools",
+}, async (m, text) => {
+  const args = (text || '').trim().split(/\s+/).filter(Boolean)
+  let idx = 1, target = m.chat
+  for (const a of args) {
+    if (/^\d{1,2}$/.test(a)) idx = parseInt(a)
+    else if (a.includes('@')) target = a.replace(/^@/, '')
+    else if (/^\d{7,}$/.test(a.replace(/\D/g, ''))) target = `${a.replace(/\D/g, '')}@s.whatsapp.net`
+  }
+  if (m.mentionedJid?.[0]) target = m.mentionedJid[0]
+  let list = global.lastDeleted?.[target]
+  if (!Array.isArray(list) || !list.length) {
+    const { getData } = require("../core/db")
+    const saved = await getData(`lastDeleted:${target}`).catch(() => null)
+    list = Array.isArray(saved) ? saved : (saved?.msg ? [saved] : [])
+  }
+  let last = list[idx - 1]
+  if (last?.msg) {
+      const revive = (o) => {
+        if (!o || typeof o !== 'object') return o
+        if (o.type === 'Buffer' && Array.isArray(o.data)) return Buffer.from(o.data)
+        for (const k in o) o[k] = revive(o[k])
+        return o
+      }
+      last.msg = revive(last.msg)
+  }
+  if (!last?.msg) return m.send(list.length
+    ? `_*only ${list.length} deleted message(s) recorded for ${target}*_`
+    : `_*no deleted message recorded for ${target}*_`)
+  const sender = m.client.decodeJid(last.msg.key.participantAlt || last.msg.key.participant || last.msg.key.remoteJid)
+  let fw
+  if (last.media?.data) {
+    const buf = Buffer.from(last.media.data, 'base64')
+    const content = { [last.media.type]: buf }
+    if (last.media.mimetype) content.mimetype = last.media.mimetype
+    if (last.media.fileName) content.fileName = last.media.fileName
+    if (last.media.caption) content.caption = last.media.caption
+    if (last.media.ptt) content.ptt = true
+    if (last.media.sound) content.sound = { buffer: Buffer.from(last.media.sound, 'base64'), seconds: last.media.seconds }
+    fw = await m.client.sendMessage(m.chat, content, { quoted: m })
+  } else {
+    fw = await m.client.sendMessage(m.chat, { forward: last.msg }, { quoted: m })
+  }
+  const men = [sender, last.by].filter((j, i, a) => j && a.indexOf(j) === i)
+  await m.client.sendMessage(m.chat, {
+    text: `\`\`\`\n┌─────❖\n│ DELETED MESSAGE\n└┬────❖\n │▸ Sender    : @${sender.split('@')[0]}\n │▸ Deleted by: @${(last.by || sender).split('@')[0]}\n │▸ Time      : ${new Date(last.at).toLocaleTimeString()}\n └────────────────────┈\n\`\`\``,
+    mentions: men,
+  }, { quoted: fw })
+})
+
+kord({
   cmd: "antiedit",
   desc: "turn on/off Anti-Edit",
   fromMe: true,
@@ -338,10 +485,46 @@ kord({
 
 kord({
   cmd: "savestatus",
-  desc: "turn on/off save status",
+  desc: "save status: on/off, or number/username to only save theirs",
   fromMe: true,
   type: "config",
-}, toggle("savestatus", "SAVE_STATUS", "Save Status"))
+}, async (m, text) => {
+  const val = (text || '').trim()
+  if (!val) return m.send(`*Save Status:* ${config().SAVE_STATUS}\n_Use: savestatus on/off, or savestatus 2348012345678, or savestatus username_`)
+  const target = m.mentionedJid?.[0]?.split('@')[0] || val
+  await updateAllConfig("SAVE_STATUS", target, m)
+})
+
+kord({
+  cmd: "theme",
+  desc: "set shared chat theme for everyone: theme <colorSchemeId> [stockImageId] [dim]",
+  fromMe: true,
+  type: "config",
+}, async (m, text) => {
+  const args = (text || '').trim().split(/\s+/).filter(Boolean)
+  const pic = (m.image || m.video) ? m : (m.quoted?.image || m.quoted?.video) ? m.quoted : null
+  const colors = { blue: 'Default-Blue@Minimal', royal: 'Royal-Blue@Tonal', 'royal-blue': 'Royal-Blue@Tonal', green: 'WhatsApp-Green@Tonal', emerald: 'Emerald@Tonal', pink: 'Pink@Tonal', red: 'Red@Tonal', purple: 'Tyrian-Purple@Tonal' }
+  if (!args.length && !pic) return m.sendPillButtons('_Pick a chat theme color for everyone:_\n_Or reply an image with theme [color] for custom wallpaper_', [
+    { id: `${prefix}theme blue`, text: '🔵 Blue' },
+    { id: `${prefix}theme green`, text: '🟢 Green' },
+    { id: `${prefix}theme red`, text: '🔴 Red' }
+  ], { title: 'Chat Theme' })
+  let scheme = args[0] || 'Royal-Blue@Tonal'
+  if (colors[scheme.toLowerCase()]) scheme = colors[scheme.toLowerCase()]
+  else if (!scheme.includes('@')) scheme += '@Tonal'
+  if (args[1]?.toLowerCase() === 'minimal') { if (!scheme.endsWith('@Minimal')) scheme = scheme.replace('@Tonal', '') + '@Minimal'; args.splice(1, 1) }
+  const setting = { settingTimestampMs: Date.now(), colorSchemeId: scheme }
+  if (pic) {
+    const buff = await m.client.downloadMediaMessage(pic)
+    const up = await m.client.waUploadToServer(buff, { mediaType: 'chat-theme', mimetype: pic.video ? 'video/mp4' : 'image/jpeg' })
+    setting.customImage = { directPath: up.directPath, mediaKey: up.mediaKey, fileEncSha256: up.fileEncSha256, fileSha256: up.fileSha256, dimLevel: parseFloat(args[1]) || 0.5 }
+  } else if (args[1]) setting.stockImage = { stockImageId: args[1], dimLevel: parseFloat(args[2]) || 0.5 }
+  await m.client.relayMessage(m.chat, {
+    protocolMessage: { type: 34, chatThemeSetting: setting },
+    messageContextInfo: { messageSecret: require('crypto').randomBytes(32) }
+  })
+  return m.send(`_*theme set: ${setting.colorSchemeId}${pic ? ' / custom pic' : args[1] ? ' / ' + args[1] : ''}*_`)
+})
 
 kord({
   cmd: "cmdreact",
@@ -375,15 +558,9 @@ kord({
 
   if (!text && !m.quoted) return await m.send("_Reply/mention/provide a user or type 'admins'_")
 
-if (text.trim().toLowerCase() === 'admins') {
-  if (!m.isGroup) return await m.send("_'admins' can only be used in groups_")
-  const admins = await getAdmins(m.client, m.chat)
-  users = admins.map(j => j.split('@')[0])
-} else {
-  const u = m.mentionedJid?.[0] || m.quoted?.sender || (text || '').trim()
-  if (!u) return await m.send("_Reply/mention/provide a user_")
-  users = [u.split('@')[0]]
-}
+users = await resolveUsers(m, text)
+if (users === null) return await m.send("_'admins' can only be used in groups_")
+if (!users.length) return await m.send("_Reply/mention/provide a user_")
 
   const current = config().SUDO || ""
   const cNumbers = current.split(',').map(n => n.trim()).filter(n => n)
@@ -404,9 +581,11 @@ if (text.trim().toLowerCase() === 'admins') {
 
   const isExist = await envExists()
   if (isExist) {
+    process.env.SUDO = nsn
     await updateEnv("SUDO", nsn)
     return await m.send(`\`\`\`${toAdd.join(', ')} added to sudo list...\`\`\``)
   } else {
+    process.env.SUDO = nsn
     await updateConfig("SUDO", nsn, { replace: true })
     return await m.send(`\`\`\`${toAdd.join(', ')} added to sudo list...\`\`\``)
   }
@@ -427,15 +606,9 @@ kord({
 
   if (!text && !m.quoted) return await m.send("_Reply/mention/provide a user or type 'admins'_")
 
-if (text.trim().toLowerCase() === 'admins') {
-  if (!m.isGroup) return await m.send("_'admins' can only be used in groups_")
-  const admins = await getAdmins(m.client, m.chat)
-  users = admins.map(j => j.split('@')[0])
-} else {
-  const u = m.mentionedJid?.[0] || m.quoted?.sender || (text || '').trim()
-  if (!u) return await m.send("_Reply/mention/provide a user_")
-  users = [u.split('@')[0]]
-}
+users = await resolveUsers(m, text)
+if (users === null) return await m.send("_'admins' can only be used in groups_")
+if (!users.length) return await m.send("_Reply/mention/provide a user_")
 
   const current = config().SUDO || ""
   const cNumbers = current.split(',').map(n => n.trim()).filter(n => n)
@@ -455,9 +628,11 @@ if (text.trim().toLowerCase() === 'admins') {
 
   const isExist = await envExists()
   if (isExist) {
+    process.env.SUDO = nsn
     await updateEnv("SUDO", nsn)
     return await m.send(`\`\`\`${users.join(', ')} removed from sudo list...\`\`\``)
   } else {
+    process.env.SUDO = nsn
     await updateConfig("SUDO", nsn, { replace: true })
     return await m.send(`\`\`\`${users.join(', ')} removed from sudo list...\`\`\``)
   }
@@ -507,15 +682,9 @@ kord({
 
   if (!text && !m.quoted) return await m.send("_Reply/mention/provide a user or type 'admins'_")
 
-if (text.trim().toLowerCase() === 'admins') {
-  if (!m.isGroup) return await m.send("_'admins' can only be used in groups_")
-  const admins = await getAdmins(m.client, m.chat)
-  users = admins.map(j => j.split('@')[0])
-} else {
-  const u = m.mentionedJid?.[0] || m.quoted?.sender || (text || '').trim()
-  if (!u) return await m.send("_Reply/mention/provide a user_")
-  users = [u.split('@')[0]]
-}
+users = await resolveUsers(m, text)
+if (users === null) return await m.send("_'admins' can only be used in groups_")
+if (!users.length) return await m.send("_Reply/mention/provide a user_")
 
   const current = config().MODS || ""
   const cNumbers = current.split(',').map(n => n.trim()).filter(n => n)
@@ -536,9 +705,11 @@ if (text.trim().toLowerCase() === 'admins') {
 
   const isExist = await envExists()
   if (isExist) {
+    process.env.MODS = nsn
     await updateEnv("MODS", nsn)
     return await m.send(`\`\`\`${toAdd.join(', ')} added to mod list...\`\`\``)
   } else {
+    process.env.MODS = nsn
     await updateConfig("MODS", nsn, { replace: true })
     return await m.send(`\`\`\`${toAdd.join(', ')} added to mod list...\`\`\``)
   }
@@ -559,15 +730,9 @@ kord({
 
   if (!text && !m.quoted) return await m.send("_Reply/mention/provide a user or type 'admins'_")
 
-if (text.trim().toLowerCase() === 'admins') {
-  if (!m.isGroup) return await m.send("_'admins' can only be used in groups_")
-  const admins = await getAdmins(m.client, m.chat)
-  users = admins.map(j => j.split('@')[0])
-} else {
-  const u = m.mentionedJid?.[0] || m.quoted?.sender || (text || '').trim()
-  if (!u) return await m.send("_Reply/mention/provide a user_")
-  users = [u.split('@')[0]]
-}
+users = await resolveUsers(m, text)
+if (users === null) return await m.send("_'admins' can only be used in groups_")
+if (!users.length) return await m.send("_Reply/mention/provide a user_")
 
   const current = config().MODS || ""
   const cNumbers = current.split(',').map(n => n.trim()).filter(n => n)
@@ -587,9 +752,11 @@ if (text.trim().toLowerCase() === 'admins') {
 
   const isExist = await envExists()
   if (isExist) {
+    process.env.MODS = nsn
     await updateEnv("MODS", nsn)
     return await m.send(`\`\`\`${users.join(', ')} removed from mod list...\`\`\``)
   } else {
+    process.env.MODS = nsn
     await updateConfig("MODS", nsn, { replace: true })
     return await m.send(`\`\`\`${users.join(', ')} removed from mod list...\`\`\``)
   }

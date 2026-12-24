@@ -187,7 +187,6 @@ async function stickerHashes(mediaBuffer) {
 }
 async function getStickerHash(mediaBuffer) { return (await stickerHashes(mediaBuffer))[0]; }
 
-// Keep pending database writes serialized across command-folder hot reloads.
 const muteRuntime = global.__kordMuteRuntime || (global.__kordMuteRuntime = { queue: Promise.resolve(), timers: new Map() });
 const muteTimers = muteRuntime.timers;
 for (const handle of muteTimers.values()) clearTimeout(handle);
@@ -321,7 +320,6 @@ kord({ on: 'all', fromMe: false }, async m => {
       if (!await isBotAdmin(m)) return;
       const sender = m.key.participant || m.sender;
       const { aliases, meta } = await muteAliases(m, sender);
-      // Sender aliases must originate from the message or verified mappings, not its quote.
       if (communityIsAdmin(meta, aliases)) return;
       let blocked = bl.users.some(jid => aliases.has(normalizeCommunityJid(jid)));
       if (!blocked && m.sticker && bl.stk.length) {

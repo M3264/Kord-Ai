@@ -19,7 +19,7 @@ const {
   storeData,
   parsedJid,
   lidToJid,
-  Baileys,
+  zapo,
   sleep,
   prefix,
   getMeta,
@@ -28,7 +28,6 @@ const {
 } = require("../core")
 const { warn } = require("../core/db")
 const pre = prefix 
-// let activeTimers = new Map()
 
 if (!global.activeTimers) {
   global.activeTimers = new Map()
@@ -211,9 +210,13 @@ cmd: "kick",
     user = (user.includes('@') ? user.split('@')[0] : user).replace(/\D/g, '') + '@s.whatsapp.net'
     
     if (text === "all") {
-    var res = await m.send("_✘ Reply \"confirm\" to continue_")
-    var response = await m.getResponse(res, 15000)
-    if (response.text.toLowerCase() === "confirm") {
+    return await m.sendPillButtons("_Kick ALL members? This cannot be undone._", [
+      { id: prefix + "kick all confirm", text: "Confirm" },
+      { id: prefix + "ping", text: "Cancel" }
+    ], { title: "Kick All" })
+    }
+    if (text === "all confirm") {
+    if (true) {
     await m.send("_*✓ Kicking all users in 10 seconds*_\n_Use restart command to cancel_")
     await sleep(10000)
     let { participants } = await m.client.groupMetadata(m.chat);
@@ -2377,7 +2380,6 @@ kord({
 on: "all",
 }, async (m, text) => {
   try {
-    // Poll votes and commands derived from them are control events, not spam.
     if (m.isPollVote || m.mtype === 'pollUpdateMessage' || m.message?.pollUpdateMessage) return
     const isGroup = m.key.remoteJid.endsWith('@g.us')
     if (isGroup) {
@@ -2905,7 +2907,7 @@ kord({
       prepareWAMessageMedia,
       generateWAMessageFromContent,
       proto
-    } = await Baileys()
+    } = await zapo()
 
     const COLORS = {
       green:  0xFF25D366,

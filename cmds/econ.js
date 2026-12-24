@@ -834,7 +834,13 @@ kord({
     try {
         if (!await econCheck(m.chat)) return await m.send("```💎 Economy is not active here.```")
         const args = text.split(" ")
-        if (args.length < 2) return await m.send("```⚠️ Usage: coinflip <heads/tails> <amount>```")
+        if (args.length === 1 && parseInt(args[0]) >= 100) {
+            return await m.sendPillButtons(`\`\`\`🪙 Coinflip — bet ₹${fmt(parseInt(args[0]))}\nPick a side:\`\`\``, [
+                { id: `${prefix}coinflip heads ${parseInt(args[0])}`, text: '🪙 Heads' },
+                { id: `${prefix}coinflip tails ${parseInt(args[0])}`, text: '💿 Tails' }
+            ], { title: 'Coinflip' })
+        }
+        if (args.length < 2) return await m.send("```⚠️ Usage: coinflip <amount> then tap, or coinflip <heads/tails> <amount>```")
         const choice = args[0].toLowerCase()
         const amount = parseInt(args[1])
         if (!amount) return await m.send("```⚠️ Enter a valid bet amount```")
@@ -868,7 +874,6 @@ kord({
     }
 })
 
-// ─── NEW COMMANDS ───────────────────────────────────────────────────
 
 kord({
     cmd: "networth|nw",
@@ -911,6 +916,7 @@ kord({
         const b = await edb.balance(m.sender, m.chat)
         if (b.wallet <= 0) return await m.send("```💀 You have nothing to bet. Go beg first.```")
         const result = await edb.gamble(m.sender, m.chat, b.wallet)
+        if (result.cd) return await m.send(`\`\`\`⭕ Cooldown! Wait: ${result.cdL}\`\`\``)
         if (result.insufficient) return await m.send("```💸 Not enough money!```")
         if (result.win) {
             return await m.send(`\`\`\`╔════════════════╗
@@ -945,6 +951,8 @@ kord({
         const mentions = m.mentionedJid || []
         const crew = [m.sender, ...mentions.filter(u => u !== m.sender)].slice(0, 4)
         if (crew.length < 2) return await m.send("```⚠️ Mention at least 1 partner for the heist!```")
+        const cd = await edb.cooldown(m.sender, m.chat, "heist", 2.16e+7)
+        if (cd.cd) return await m.send(`\`\`\`⭕ Heist on cooldown\n⏱️ Wait: ${cd.cdL}\`\`\``)
         const targets = ["National Bank 🏦", "Museum 🏛️", "Casino Vault 🎰", "Jewelry Store 💍", "Government Treasury 🏛️"]
         const target = targets[Math.floor(Math.random() * targets.length)]
         const success = Math.random() < (0.3 + crew.length * 0.1)
@@ -998,6 +1006,8 @@ kord({
         if (isNaN(bet) || bet < 100) return await m.send("```⚠️ Usage: blackjack <amount>\n💡 Min bet: ₹100```")
         const b = await edb.balance(m.sender, m.chat)
         if (b.wallet < bet) return await m.send("```💸 Not enough in wallet for that bet!```")
+        const cd = await edb.cooldown(m.sender, m.chat, "blackjack", 3e+4)
+        if (cd.cd) return await m.send(`\`\`\`⭕ Blackjack on cooldown\n⏱️ Wait: ${cd.cdL}\`\`\``)
         const cards = ['2','3','4','5','6','7','8','9','10','J','Q','K','A']
         const values = {'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':10,'Q':10,'K':10,'A':11}
         const deal = () => cards[Math.floor(Math.random() * cards.length)]
@@ -1011,7 +1021,6 @@ kord({
         const dealerHand = [deal(), deal()]
         let pVal = handValue(playerHand)
         let dVal = handValue(dealerHand)
-        // Simple auto-play: dealer hits until 17+
         while (dVal < 17) { dealerHand.push(deal()); dVal = handValue(dealerHand) }
         const pStr = playerHand.join(' ')
         const dStr = dealerHand.join(' ')
@@ -1055,6 +1064,8 @@ kord({
         }
         const b = await edb.balance(m.sender, m.chat)
         if (b.wallet < bet) return await m.send("```💸 Not enough in wallet!```")
+        const cd = await edb.cooldown(m.sender, m.chat, "dice", 3e+4)
+        if (cd.cd) return await m.send(`\`\`\`⭕ Dice on cooldown\n⏱️ Wait: ${cd.cdL}\`\`\``)
         const rolled = Math.floor(Math.random() * 6) + 1
         const diceFace = ['⚀','⚁','⚂','⚃','⚄','⚅'][rolled - 1]
         const win = rolled === guess
@@ -1096,6 +1107,13 @@ kord({
     try {
         if (!await econCheck(m.chat)) return await m.send("```💎 Economy is not active here.```")
         const args = (text || "").split(" ")
+        if (args.length === 1 && parseInt(args[0]) >= 100) {
+            return await m.sendPillButtons(`\`\`\`✊ RPS — bet ₹${fmt(parseInt(args[0]))}\nPick your weapon:\`\`\``, [
+                { id: `${prefix}rps rock ${parseInt(args[0])}`, text: '🪨 Rock' },
+                { id: `${prefix}rps paper ${parseInt(args[0])}`, text: '📄 Paper' },
+                { id: `${prefix}rps scissors ${parseInt(args[0])}`, text: '✂️ Scissors' }
+            ], { title: 'Rock Paper Scissors' })
+        }
         const choice = args[0]?.toLowerCase()
         const bet = parseInt(args[1])
         const valid = ['rock', 'paper', 'scissors', 'r', 'p', 's']
@@ -1106,6 +1124,8 @@ kord({
         }
         const b = await edb.balance(m.sender, m.chat)
         if (b.wallet < bet) return await m.send("```💸 Not enough in wallet!```")
+        const cd = await edb.cooldown(m.sender, m.chat, "rps", 3e+4)
+        if (cd.cd) return await m.send(`\`\`\`⭕ RPS on cooldown\n⏱️ Wait: ${cd.cdL}\`\`\``)
         const options = ['rock', 'paper', 'scissors']
         const emojis = { rock: '🪨', paper: '📄', scissors: '✂️' }
         const botPick = options[Math.floor(Math.random() * 3)]

@@ -16,67 +16,178 @@ const { kord,
  storeData,
  chatbotResponse,
  clearChatHistory,
+ getAIStatus,
  prefix,
  commands
 } = require("../core")
-const axios = require('axios') 
+const axios = require('axios')
 
-// Three task-focused commands share the anonymous Pollinations model.
-// Deliberately separate from chatbotResponse and its providers/history.
-const namedAiState = globalThis[Symbol.for('kord.namedFreeAi.v1')] ||= { busy: false, nextAt: 0 }
-const namedAiRoles = [
-  { name: 'gpt', description: 'general questions and explanations', system: 'You are Nova, a helpful general-purpose assistant. Answer clearly, accurately, and concisely. Say when you are unsure. Do not claim live web access.' },
-  { name: 'scribe', description: 'writing, rewriting and summaries', system: 'You are Scribe, a writing assistant. Help draft, rewrite, translate and summarize text. Preserve the user intent and facts. Prefer the requested output over commentary.' },
-  { name: 'forge', description: 'coding and debugging help', system: 'You are Forge, a coding assistant. Help write, explain and debug code. Prefer concise correct examples, call out assumptions, and never claim you ran code or tools.' }
-]
-
-for (const role of namedAiRoles) {
-  kord({ cmd: role.name, desc: `${role.description} (free Pollinations openai-fast)`, fromMe: wtype, type: 'ai' }, async (m, text) => {
-    const prompt = String(text || m.quoted?.text || '').trim()
-    if (!prompt) return m.send(`Send a prompt or reply to text with ${role.name}.`)
-    if (prompt.length > 12000) return m.send('Please shorten the prompt to 12,000 characters or less.')
-    if (namedAiState.busy) return m.send('An AI request is already running. Please wait.')
-    const wait = Math.ceil((namedAiState.nextAt - Date.now()) / 1000)
-    if (wait > 0) return m.send(`Free AI cooldown: try again in ${wait}s. Nova, Scribe and Forge share one free allowance.`)
-    namedAiState.busy = true
-    namedAiState.nextAt = Date.now() + 31000
-    let output
-    try {
-      const response = await axios.post('https://text.pollinations.ai/openai', {
-        model: 'openai-fast',
-        messages: [{ role: 'system', content: role.system }, { role: 'user', content: prompt }],
-        max_tokens: 2048,
-        stream: false
-      }, { timeout: 60000, maxContentLength: 262144, headers: { 'Content-Type': 'application/json' } })
-      const choice = response.data?.choices?.[0]
-      const raw = choice?.message?.content
-      if (typeof raw !== 'string') throw new Error('empty-ai-reply')
-      output = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
-      if (!output) throw new Error('empty-ai-reply')
-      if (choice.finish_reason === 'length') output += '\n\n[Reply reached the free output limit; ask a narrower question.]'
-    } catch (error) {
-      const status = error.response?.status
-      console.error('Named AI request failed:', role.name, status || error.code || 'response-error')
-      if (status === 402 || status === 429) {
-        const detail = typeof error.response?.data === 'string' ? error.response.data : ''
-        const retry = Number(error.response?.headers?.['retry-after']) || Number(detail.match(/wait\s+(\d+)\s*seconds?/i)?.[1]) || 30
-        namedAiState.nextAt = Date.now() + Math.min(3600, Math.max(31, retry + 1)) * 1000
-        output = 'The free AI allowance is busy or rate-limited. Please wait at least 30 seconds and try again.'
-      } else if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
-        output = 'The free AI service timed out. Please try again shortly.'
-      } else {
-        output = 'The free AI service could not return a reply. Please try again later.'
-      }
-    } finally {
-      namedAiState.busy = false
-      namedAiState.nextAt = Math.max(namedAiState.nextAt, Date.now() + 31000)
-    }
-    // Output is text only. Never evaluate instructions/code returned by the model.
-    for (let offset = 0; offset < output.length; offset += 3800) {
-      await m.send(output.slice(offset, offset + 3800))
-    }
-  })
+const keyNotice = async () => {
+  const st = await getAIStatus().catch(() => null)
+  if (st?.provider) return ''
+  return `\n\n*no AI key set yet, chatbot won't reply.*\nget apikey either Gemini( https://aistudio.google.com/apikey ) or OpenAI( https://platform.openai.com/api-keys )\nthen set it at config (${prefix}setvar CHATBOT_APIKEY=your_key)`
 }
+ 
+
+kord({
+  cmd: "openai",
+  desc: "chat with ai (openai gpt-5 nano)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "openai"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "gpt",
+  desc: "chat with ai (openai fast)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "openai-fast"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "gemini",
+  desc: "chat with ai (gemini 2.5)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "gemini"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "aisearch",
+  desc: "chat with ai (gemini with google search)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "gemini-search"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "mistral",
+  desc: "chat with ai (mistral small 3.2)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "mistral"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "deepseek",
+  desc: "chat with ai (deepseek v3.1 reasoning)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "deepseek"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "reasoning",
+  desc: "chat with ai (openai o4 mini reasoning)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "openai-reasoning"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "coder",
+  desc: "chat with ai (qwen coder)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "qwen-coder"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "llama",
+  desc: "chat with ai (llama 3.1)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "roblox-rp"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+kord({
+  cmd: "bidara",
+  desc: "chat with ai (nasa biomimetic designer)",
+  fromMe: wtype,
+  type: "ai",
+}, async (m, text) => {
+  try {
+    var prompt = text || m.quoted?.text
+    if (!prompt) return await m.send("Hi!, What's Your Prompt?")
+    return await m.send(await chatWithAi(prompt, "bidara"))
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
 
 var chatc = {
     active: false,
@@ -97,7 +208,14 @@ kord({
   type: "ai",
 }, async (m, text, cmd) => {
   try {
-    if (!text) return m.send("use on/off")
+    if (!text) return m.btnText("Toggle chatbot", {
+      [`${cmd} on`]: "✅ ON",
+      [`${cmd} off`]: "❌ OFF",
+      [`${cmd} status`]: "📊 Status",
+      [`${cmd} on all`]: "On (All chats)",
+      [`${cmd} off all`]: "Off (All chats)",
+      [`${cmd} clear`]: "🗑️ Clear History"
+    })
 
     const args = text.split(" ")
     if (args && args.length > 0) {
@@ -107,7 +225,7 @@ kord({
       if (option === 'on' && value === 'all') {
         chatc.global = true
         await storeData('chatbot_cfg', JSON.stringify(chatc, null, 2))
-        return await m.send('_*Chatbot enabled for all chats!*_')
+        return await m.send('_*Chatbot enabled for all chats!*_' + await keyNotice(), { linkPreview: false })
       } else if (option === 'off' && value === 'all') {
         chatc.global = false
         await storeData('chatbot_cfg', JSON.stringify(chatc, null, 2))
@@ -118,7 +236,7 @@ kord({
           chatc.activeChats.push(m.chat)
         }
         await storeData('chatbot_cfg', JSON.stringify(chatc, null, 2))
-        return await m.send('_Chatbot is now active in this chat_')
+        return await m.send('_Chatbot is now active in this chat_' + await keyNotice(), { linkPreview: false })
       } else if (option === 'off') {
         chatc.activeChats = chatc.activeChats.filter(jid => jid !== m.chat)
          clearChatHistory(m.chat)
@@ -127,7 +245,7 @@ kord({
       } else if (option === 'status') {
         const status = await getAIStatus()
         if (status) {
-          return await m.send(`*AI Status:*\n• Status: ${status.status}\n• Active Sessions: ${status.activeSessions}\n• Last Updated: ${new Date(status.timestamp).toLocaleString()}`)
+          return await m.send(`*AI Status:*\n• Status: ${status.status}\n• Provider: ${status.provider || 'none'}\n• Model: ${status.model || 'none'}\n• Active Sessions: ${status.activeSessions}\n• Last Updated: ${new Date(status.timestamp).toLocaleString()}`)
         } else {
           return await m.send('_Unable to fetch AI status_')
         }
@@ -173,7 +291,7 @@ kord({
     if (!config) return
 
     const shouldRespond = (config.global || config.activeChats.includes(m.chat)) &&
-                          (m.quoted?.fromMe || m.mentionedJid?.includes(m.user.jid))
+                          (m.quoted?.fromMe || m.mentionedJid?.includes(m.user.jid) || (m.user.lid && m.mentionedJid?.includes(m.user.lid)))
     if (!shouldRespond) return
 
     const typingInterval = setInterval(() => {
@@ -181,6 +299,9 @@ kord({
         m.client.sendPresenceUpdate("composing", m.chat)
       } catch {}
     }, 1000)
+
+    const notice = await keyNotice()
+    if (notice) return await m.send(notice.trim(), { linkPreview: false })
 
     try {
       const response = await chatbotResponse(text, m.chat, m, m.client, store)
@@ -194,6 +315,7 @@ kord({
       console.error("AI response error:", error)
 
       let errorMessage = "rate limit, try again."
+      if (/no ai key/i.test(error.message)) errorMessage = "no AI key set." + await keyNotice()
 
       if (error.message.includes('timeout')) {
         errorMessage = "Response took too long, please try again"
@@ -203,7 +325,7 @@ kord({
         errorMessage = "AI service is temporarily unavailable"
       }
 
-      return await m.send(errorMessage)
+      return await m.send(errorMessage, { linkPreview: false })
     }
   } catch (e) {
     console.log("cmd error", e)

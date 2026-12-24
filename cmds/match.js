@@ -3,7 +3,6 @@ const axios = require("axios")
 let sharp = null
 try {
   sharp = require("sharp")
-  console.log('sharp loaded ok')
 } catch (e) {
   console.error('sharp failed to load', e.message)
   sharp = null
@@ -575,13 +574,12 @@ async function processFixtureForAlert(alert, mt) {
 
 async function pollAlerts() {
   if (!cachedClient) {
-  //  console.log('pollAlerts: skipped, no client reference yet — run a match command first')
     return
   }
 
   const alerts = await loadAlerts()
   if (alerts.length === 0) {
-   // console.log('pollAlerts: no alerts in storage')
+    
     return
   }
 
@@ -599,7 +597,6 @@ async function pollAlerts() {
   if (scoreMatches.length === 0 && prexzyFailed) {
     scoreMatches = await getScoreMatchesFromEspnFallback()
     if (scoreMatches.length > 0) {
-      console.log(`pollAlerts: prexzy unavailable, using ESPN fallback (${scoreMatches.length} matches)`)
     }
   }
 
@@ -773,11 +770,9 @@ ${prefix}match -alert (see alert options)`)
     }
 
     if (scoreMatches.length === 0 && prexzyFailed) {
-      console.log('prexzy unavailable, falling back to ESPN scoreboards')
       scoreMatches = await getScoreMatchesFromEspnFallback()
       if (scoreMatches.length > 0) {
         usingEspnFallback = true
-        console.log(`ESPN fallback active: ${scoreMatches.length} matches loaded`)
       }
     }
 
@@ -992,11 +987,9 @@ async function getDynamicLeagueMap() {
         match: it.name.toLowerCase(),
         slug: it.abbreviation
       }))
-      console.log(`espn dynamic league list loaded: ${dynamicLeagueMap.length} leagues`)
       return dynamicLeagueMap
     }
 
-    console.log('espn leagues endpoint returned ref-only or unusable data, keeping curated list')
   } catch (e) {
     console.error('espn dynamic league fetch failed, keeping curated list', e.message)
   }
@@ -1007,7 +1000,6 @@ async function getDynamicLeagueMap() {
 
 getDynamicLeagueMap().catch(e => console.error('initial espn league fetch error', e.message))
 
-// The primary score feed uses localized country labels; ESPN uses English slugs.
 const ESPN_COUNTRY_ALIASES = {
   england: ['england', 'inggris raya', 'inggris'],
   italy: ['italy', 'italia'],
@@ -1208,13 +1200,11 @@ async function formatSingleMatch(match, m, showEvents) {
     const espnEvent = findEspnEvent(match.homeTeam, match.awayTeam, espnEvents)
     if (espnEvent) {
       liveClock = computeEspnClock(espnEvent)
-      console.log(`espn match lookup for "${match.homeTeam}" vs "${match.awayTeam}": found id ${espnEvent.id}`)
       if (showEvents) {
         const incidents = await getEspnIncidents(espnSlug, espnEvent.id)
         incidentsText = formatEventsTimeline(incidents)
       }
     } else {
-      console.log(`espn match lookup for "${match.homeTeam}" vs "${match.awayTeam}": not found in ${espnSlug} scoreboard`)
     }
   }
 
@@ -1222,9 +1212,7 @@ async function formatSingleMatch(match, m, showEvents) {
   const logos = await getLogosWithFallback(match)
 
   if (!logos) {
-    console.log(`logo lookup for "${match.homeTeam}" vs "${match.awayTeam}": no match found in logo source`)
   } else {
-    console.log(`logo lookup for "${match.homeTeam}" vs "${match.awayTeam}": found (sharp ${sharp ? 'loaded' : 'NOT loaded'})`)
   }
 
   if (logos && logos.homeLogo && logos.awayLogo && sharp) {

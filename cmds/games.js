@@ -315,7 +315,6 @@ _Let the word battle begin!_`, {
     if (this.gameEnded) return
     this.finalWarningShown = false
 
-    // Stop any existing interval before starting a new one
     if (this.turnIntervalId) {
       clearInterval(this.turnIntervalId)
       this.turnIntervalId = null
@@ -455,7 +454,6 @@ A game is currently in progress
 🛑 Stop game: *${prefix}wcg end*`)
     }
 
-    // Parse difficulty from text (default: medium)
     let difficulty = 'medium'
     const textLower = text.trim().toLowerCase()
     if (textLower === 'easy' || textLower.startsWith('easy ')) difficulty = 'easy'
@@ -822,5 +820,127 @@ Word not found in dictionary`)
     }
   } catch (e) {
     console.log("wcg error", e)
+  }
+})
+
+const wordleWords = "crane slate audio raise stair tread plant grape lemon mango peach berry melon apple bread chair table water light night sound music happy smile brave cloud storm river ocean beach forest desert island winter summer autumn spring flower garden market school friend family people animal monkey tiger zebra horse sheep goat chicken duck eagle shark whale snake frog bear wolf lion deer mouse rabbit turtle spider butterfly".split(" ").filter(w => w.length === 5)
+const wordleExtra = "vivid jumbo quirk fjord glyph waltz quartz joker vexed waxy jiffy buzzy fuzzy jazzy dizzy fizzy hazy crazy sappy peppy nippy zippy gabby shabby crabby flabby snobby hobby lobby blimp clump plump trump stump grump thump chump slump flunk plunk trunk drunk shrug smug slug plug glug snug drug thug chug plug club grub scrub shrub blunt grunt stunt front brunt shunt blush flush plush slush crush brush thrush shush mush gush hush lush rush push bush cush tush".split(" ").filter(w => w.length === 5)
+global.wordle = global.wordle || {}
+
+kord({
+  cmd: "wordle",
+  desc: "wordle, guess the 5 letter word in 6 tries",
+  fromMe: wtype,
+  type: "game"
+}, async (m, text) => {
+  try {
+    const t = (text || "").trim().toLowerCase()
+    if (t === "end") {
+      if (!global.wordle[m.chat]) return m.send("_No wordle running._")
+      const w = global.wordle[m.chat].word
+      delete global.wordle[m.chat]
+      return m.send(`_Wordle ended. The word was *${w.toUpperCase()}*._`)
+    }
+    if (!global.wordle[m.chat]) {
+      const pool = wordleWords.concat(wordleExtra)
+      global.wordle[m.chat] = { word: pool[Math.floor(Math.random() * pool.length)], tries: [] }
+      return m.send(`*🟩 Wordle started!*\n_Guess the 5-letter word in 6 tries. Anyone can guess: ${prefix}wordle crane_\n🟩 right spot · 🟨 wrong spot · ⬛ not in word`)
+    }
+    const g = global.wordle[m.chat]
+    if (!t) return m.send(`*Wordle* — ${g.tries.length}/6 tries used\n${g.tries.map(x => x.grid + " " + x.guess.toUpperCase()).join("\n") || "_No guesses yet._"}`)
+    if (!/^[a-z]{5}$/.test(t)) return m.send("_Guess must be a 5-letter word._")
+    if (g.tries.some(x => x.guess === t)) return m.send("_Already guessed that._")
+    const target = g.word.split("")
+    const guess = t.split("")
+    const marks = Array(5).fill("⬛")
+    const used = Array(5).fill(false)
+    for (let i = 0; i < 5; i++) if (guess[i] === target[i]) { marks[i] = "🟩"; used[i] = true }
+    for (let i = 0; i < 5; i++) {
+      if (marks[i] === "🟩") continue
+      const j = target.findIndex((c, k) => c === guess[i] && !used[k])
+      if (j >= 0) { marks[i] = "🟨"; used[j] = true }
+    }
+    g.tries.push({ guess: t, grid: marks.join("") })
+    const board = g.tries.map(x => x.grid + " " + x.guess.toUpperCase()).join("\n")
+    if (t === g.word) {
+      const n = g.tries.length
+      delete global.wordle[m.chat]
+      return m.send(`🎉 @${m.sender.split("@")[0]} got it in ${n}/6!\n\n${board}`, { mentions: [m.sender] })
+    }
+    if (g.tries.length >= 6) {
+      delete global.wordle[m.chat]
+      return m.send(`💀 Out of tries! The word was *${g.word.toUpperCase()}*\n\n${board}`)
+    }
+    return m.send(`${board}\n_${6 - g.tries.length} tries left_`)
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})
+
+global.c4 = global.c4 || {}
+const c4Board = (g) => g.board.map(row => row.map(c => c === 1 ? "🔴" : c === 2 ? "🟡" : "⚪").join("")).join("\n") + "\n1️⃣2️⃣3️⃣4️⃣5️⃣6️⃣7️⃣"
+const c4Win = (b, r, c, p) => {
+  for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+    let n = 1
+    for (const s of [1,-1]) {
+      let i = r + dr * s, j = c + dc * s
+      while (b[i]?.[j] === p) { n++; i += dr * s; j += dc * s }
+    }
+    if (n >= 4) return true
+  }
+  return false
+}
+
+kord({
+  cmd: "c4|connect4",
+  desc: "connect 4, drop with -c4 <1-7>",
+  fromMe: wtype,
+  type: "game"
+}, async (m, text) => {
+  try {
+    const t = (text || "").trim().toLowerCase()
+    let g = global.c4[m.chat]
+    if (t === "end") {
+      if (!g) return m.send("_No connect 4 game running._")
+      delete global.c4[m.chat]
+      return m.send("_Connect 4 ended._")
+    }
+    if (!g) {
+      const opp = (m.mentionedJid || []).find(u => u !== m.sender)
+      g = global.c4[m.chat] = { board: Array.from({ length: 6 }, () => Array(7).fill(0)), players: [m.sender, opp || null], turn: 0, moves: 0 }
+      if (!opp) return m.send(`*🔴 Connect 4 created!*\n@${m.sender.split("@")[0]} is 🔴, waiting for 🟡.\n_Join with ${prefix}c4, or challenge directly: ${prefix}c4 @user_`, { mentions: [m.sender] })
+      return m.send(`*🔴 Connect 4 started!*\n🔴 @${g.players[0].split("@")[0]} vs 🟡 @${g.players[1].split("@")[0]}\n\n${c4Board(g)}\n\n@${g.players[0].split("@")[0]}'s turn — drop with ${prefix}c4 <1-7>`, { mentions: g.players })
+    }
+    if (!g.players[1]) {
+      if (m.sender === g.players[0]) return m.send("_Waiting for an opponent to join._")
+      g.players[1] = m.sender
+      return m.send(`*🔴 Connect 4 started!*\n🔴 @${g.players[0].split("@")[0]} vs 🟡 @${g.players[1].split("@")[0]}\n\n${c4Board(g)}\n\n@${g.players[0].split("@")[0]}'s turn — drop with ${prefix}c4 <1-7>`, { mentions: g.players })
+    }
+    const col = parseInt(t) - 1
+    if (isNaN(col) || col < 0 || col > 6) return m.send(`${c4Board(g)}\n\n@${g.players[g.turn].split("@")[0]}'s turn — drop with ${prefix}c4 <1-7>`, { mentions: [g.players[g.turn]] })
+    if (m.sender !== g.players[g.turn]) return m.send(`_Not your turn. @${g.players[g.turn].split("@")[0]} to play._`, { mentions: [g.players[g.turn]] })
+    let row = -1
+    for (let r = 5; r >= 0; r--) if (!g.board[r][col]) { row = r; break }
+    if (row < 0) return m.send("_That column is full._")
+    const p = g.turn + 1
+    g.board[row][col] = p
+    g.moves++
+    if (c4Win(g.board, row, col, p)) {
+      const winner = g.players[g.turn]
+      const board = c4Board(g)
+      delete global.c4[m.chat]
+      return m.send(`${board}\n\n🏆 @${winner.split("@")[0]} wins Connect 4!`, { mentions: [winner] })
+    }
+    if (g.moves >= 42) {
+      const board = c4Board(g)
+      delete global.c4[m.chat]
+      return m.send(`${board}\n\n🤝 Draw! Board full.`)
+    }
+    g.turn = 1 - g.turn
+    return m.send(`${c4Board(g)}\n\n@${g.players[g.turn].split("@")[0]}'s turn`, { mentions: [g.players[g.turn]] })
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
   }
 })

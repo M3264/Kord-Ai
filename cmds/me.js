@@ -17,7 +17,7 @@ const { kord,
   isBotAdmin,
   config,
   updateBot,
-  Baileys,
+  zapo,
 } = require("../core")
 const { exec } = require("child_process")
 const os = require("os")
@@ -266,55 +266,30 @@ kord({
   type: "process"
 }, async (m, text) => {
   try {
-    const processes = await new Promise((resolve, reject) => {
-      pm2.connect(err => {
-        if (err) return reject(err);
-        pm2.describe('kord-v2', (err, list) => {
-          pm2.disconnect();
-          return err ? reject(err) : resolve(list);
-        });
-      });
-    });
-    if (!processes.length) {
-      return await m.send("No Kord processes found running.");
-    }
-    const processInfoList = await Promise.all(processes.map(async proc => {
-      const env = proc.pm2_env || {};
-      const monit = proc.monit || {};
-      return {
-        id: proc.pm_id,
-        name: proc.name,
-        version: env.version || 'N/A',
-        mode: (env.exec_mode || 'N/A').replace(/_mode$/, ''),
-        uptime: env.status === 'online' && env.pm_uptime
-          ? await secondsToHms(Math.max(0, (Date.now() - env.pm_uptime) / 1000))
-          : '0s',
-        restarts: env.restart_time ?? 0,
-        status: env.status || 'unknown',
-        cpu: `${monit.cpu ?? 0}%`,
-        memory: `${((monit.memory ?? 0) / 1024 / 1024).toFixed(2)} MB`
-      };
-    }));
-      
+    exec("./node_modules/.bin/pm2 jlist", async (err, stdout) => {
+      if (err) return await m.send(`Error: ${err}`);
+      let procs
+      try { procs = JSON.parse(stdout).filter(p => p.name === "kord-v2") } catch { procs = [] }
+      if (!procs.length) return await m.send("No Kord processes found running.");
+      const fmtUptime = (ms) => {
+        const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), mnt = Math.floor(s % 3600 / 60)
+        return h ? `${h}h ${mnt}m` : `${mnt}m ${s % 60}s`
+      }
       let statusMsg = `*❊ Bot Status*\n\n`;
-      
-      processInfoList.forEach((proc, index) => {
-        const statusSymbol = proc.status && proc.status.toLowerCase().includes('online') ? '✓' : '✗';
-        
-        statusMsg += `*Process #${proc.id}*: ${proc.name}\n`;
-        statusMsg += `${statusSymbol} *Status*: ${proc.status}\n`;
-        statusMsg += `*𝌫 Mode*: ${proc.mode}\n`;
-        statusMsg += `*𝌫 CPU*: ${proc.cpu}\n`;
-        statusMsg += `*𝌫 Memory*: ${proc.memory}\n`;
-        statusMsg += `*𝌫 Uptime*: ${proc.uptime}\n`;
-        statusMsg += `*𝌫 Version*: ${proc.version}\n`;
-        statusMsg += `*𝌫 Restarts*: ${proc.restarts}\n`;
-        
-        if (index < processInfoList.length - 1) {
-          statusMsg += `\n${'─'.repeat(20)}\n\n`;
-        }
+      procs.forEach((proc, index) => {
+        const env = proc.pm2_env || {}
+        statusMsg += `*Process #${proc.pm_id}*: ${proc.name}\n`;
+        statusMsg += `${env.status === "online" ? "✓" : "✗"} *Status*: ${env.status}\n`;
+        statusMsg += `*𝌫 Mode*: ${env.exec_mode}\n`;
+        statusMsg += `*𝌫 CPU*: ${proc.monit?.cpu ?? 0}%\n`;
+        statusMsg += `*𝌫 Memory*: ${((proc.monit?.memory || 0) / 1024 / 1024).toFixed(1)}mb\n`;
+        statusMsg += `*𝌫 Uptime*: ${env.pm_uptime ? fmtUptime(Date.now() - env.pm_uptime) : "-"}\n`;
+        statusMsg += `*𝌫 Version*: ${env.version || "-"}\n`;
+        statusMsg += `*𝌫 Restarts*: ${env.restart_time ?? 0}\n`;
+        if (index < procs.length - 1) statusMsg += `\n${"─".repeat(20)}\n\n`;
       });
       await m.send(statusMsg);
+    });
   } catch (e) {
     console.error(e);
     return await m.send(`Error: ${e}`);
@@ -344,7 +319,19 @@ kord({
     msg += "╠\n╠ ✨ Bot is running smoothly!\n";
     msg += "╚════════════════════════```";
 
-    return await m.send(msg)
+    return await m.client.sendMessage(m.chat, {
+  text: msg,
+  contextInfo: {
+    externalAdReply: {
+      title: `${config().BOT_NAME} Runtime`,
+      body: `Uptime: ${uptime} | Memory: ${memoryMB}MB`,
+      mediaType: 1,
+      renderLargerThumbnail: false,
+      showAdAttribution: false,
+      sourceUrl: "https://kordai.tech"
+    }
+  }
+})
     
   } catch (error) {
     console.error('Error in runtime command:', error);
@@ -359,7 +346,7 @@ kord({
   type: "bot"
 }, async (m) => {
   try {
-    const baileys = await Baileys()
+    const z = await zapo()
 
     if (!global.stats) global.stats = { msgc: 0, cmdc: new Map(), cmdl: [] }
 
@@ -379,7 +366,7 @@ kord({
       { optionName: "CPU (%)", optionVoteCount: cpuPercent }
     ]
 
-    const wmsg = baileys.generateWAMessageFromContent(m.chat, {
+    const wmsg = z.generateWAMessageFromContent(m.chat, {
       pollResultSnapshotMessage: {
         name: `${config().BOT_NAME} Stats`,
         pollVotes

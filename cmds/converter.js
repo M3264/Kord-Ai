@@ -7,7 +7,7 @@
  * -------------------------------------------------------------------------------
  */
 
-const {kord, webp2png, webp2mp4, elevenlabs, rand, getBuffer, toAudio, config, processAudio, extractUrlsFromString, toPTT, isMediaURL, wtype, kordFetch} = require("../core")
+const {kord, webp2png, webp2mp4, elevenlabs, rand, getBuffer, toAudio, config, processAudio, extractUrlsFromString, toPTT, isMediaURL, wtype} = require("../core")
 
 const { Sticker, StickerTypes } = require("wa-sticker-formatter")
 const fs = require('fs')
@@ -73,21 +73,6 @@ cmd: "photo|toimg",
   }
 })
 
-kord({
-cmd: "ptv",
-        desc: "converts video to ptv message",
-        fromMe: wtype,
-        type: "converter",
-}, async (m, text) => {
-  try {
-    if (!m.quoted.video) return await m.send("_reply to a video_")
-    var vid = await m.quoted.download()
-    return await m.send(vid, {ptv: true}, 'video')
-  } catch (e) {
-    console.log("cmd error", e)
-    return await m.sendErr(e)
-  }
-})
 
 kord({
         cmd: "tomp4|mp4",
@@ -131,7 +116,7 @@ kord({
 }, async (m, text) => {
   try {
   if (!m.quoted.video) return await m.send("_Reply to a video_")
-  var au = await toAudio(await m.quoted.download(), "mp3")
+  var au = await toAudio(await m.quoted.download(), "mp4")
   return await m.send(au, { mimetype: "audio/mpeg", ptt: false }, "audio")
   } catch (er){
     return await m.send(`${er}`)
@@ -144,45 +129,42 @@ cmd: "black",
   fromMe: wtype,
   type: "converter",
 }, async (m, text) => {
+  const tmp = []
   try {
     if (!m.quoted.audio) return m.send("_reply to audio_")
-    const args = text?.trim()?.split(/\s+/)
-    const ffmpegg = ff()
-    let file = path.join(__dirname, '../core/store/black.jpg')
-    if (!fs.existsSync(file)) {
-    const blackImg = await getBuffer("https://cdn.kordai.tech/serve/n2BwUtItyeae.jpg")
-    fs.writeFileSync(file, blackImg)
+    const dir = path.join(__dirname, '../core/store')
+    fs.mkdirSync(dir, { recursive: true })
+    let img = path.join(dir, 'black.jpg')
+    const url = extractUrlsFromString(text || '')[0]
+    if (url && await isMediaURL(url)) {
+      const buff = await getBuffer(url)
+      const readed = await read(buff)
+      if (readed.getWidth() != readed.getHeight()) return await m.send('_image width and height must be same!!_')
+      img = path.join(dir, `black-${Date.now()}.jpg`)
+      fs.writeFileSync(img, buff)
+      tmp.push(img)
+    } else if (!fs.existsSync(img)) {
+      fs.writeFileSync(img, await getBuffer("https://cdn.kordai.tech/serve/n2BwUtItyeae.jpg"))
     }
-    if (args[0] && await isMediaURL(args[0])) {
-    const buff = await getBuffer(extractUrlsFromString(args)[0])
-    const readed = await read(buff)
-    if (readed.getWidth() != readed.getHeight()) return await m.send('_image width and height must be same!!_')
-    const {
-    mime
-    } = await fromBuffer(buff)
-    if (!['jpg', 'jpeg', 'png'].includes(mime.split('/')[1])) return await m.send("*_please provide a image url_*")
-    file = '../core/store/' + mime.replace('/', '.')
-    fs.writeFileSync(file, buff)
-    const audioFile = path.join(__dirname, '../core/store/audio.mp3')
-    var buf = await m.quoted.download()
-    fs.writeFileSync(audioFile, buf)
-    const Opath = path.join(__dirname, '../core/store/videoMixed.mp4')
-    ffmpegg.input(file)
-    ffmpegg.input(audioFile)
-    ffmpegg.output(Opath)
-    ffmpegg.on('end', async () => {
-    await m.send(fs.readFileSync(Opath), {}, 'video')
-    fs.unlinkSync(audioFile)
-    fs.unlinkSync(Opath)
-      ffmpegg.on('error', async (err) => {
-         await m.send(`${err}`)
-      })
-      ffmpegg.run()
-      })
-    }
-    } catch (e) {
+    const audioFile = path.join(dir, `black-audio-${Date.now()}.mp3`)
+    const outFile = path.join(dir, `black-video-${Date.now()}.mp4`)
+    tmp.push(audioFile, outFile)
+    fs.writeFileSync(audioFile, await m.quoted.download())
+    await new Promise((resolve, reject) => {
+      ff().input(img).inputOptions(['-loop 1'])
+        .input(audioFile)
+        .outputOptions(['-c:v libx264', '-tune stillimage', '-c:a aac', '-b:a 192k', '-pix_fmt yuv420p', '-shortest', '-vf scale=720:720'])
+        .output(outFile)
+        .on('end', resolve)
+        .on('error', reject)
+        .run()
+    })
+    await m.send(fs.readFileSync(outFile), {}, 'video')
+  } catch (e) {
     console.log("cmd error", e)
     return await m.sendErr(e)
+  } finally {
+    for (const f of tmp) try { fs.unlinkSync(f) } catch {}
   }
 })
 
@@ -299,7 +281,17 @@ kord({
       stkauthor = config().STICKER_AUTHOR
     }
     
-    await m.send(await m.quoted.download(), {packname: stkpack, author: stkauthor}, "sticker")
+    let sound, aud = m.quoted.audioMessage
+    if (!aud) {
+      const orig = await m.getQuotedObj().catch(() => null)
+      aud = orig?.msg?.audioMessage || orig?.message?.audioStickerMessage?.message?.stickerMessage?.audioMessage
+      console.log('[take] orig audio:', !!aud, orig?.mtype)
+    }
+    if (aud) {
+      const abuf = await m.client.downloadMediaMessage({ message: { audioMessage: aud } }).catch(e => { console.log('[take] audio dl fail', e.message); return null })
+      if (abuf?.length) sound = { buffer: Buffer.from(abuf), seconds: aud.seconds }
+    }
+    await m.send(await m.quoted.download(), {packname: stkpack, author: stkauthor, ...(sound ? { sound } : {})}, "sticker")
   } else if (m.quoted.audio) {
     let data
     var buf = await m.quoted.download()
@@ -319,7 +311,7 @@ kord({
     try {
       const audioBase64 = audioResult.toString('base64')
       
-      const response = await kordFetch('https://api.kordai.tech/add-mp3-meta', {
+      const response = await fetch('https://api.kordai.tech/add-mp3-meta', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -337,10 +329,10 @@ kord({
       }
       
       const taggedAudio = await response.buffer()
-      await m.send(taggedAudio, { mimetype: "audio/mp4" }, "audio")
+      await m.send(taggedAudio, { mimetype: "audio/mpeg" }, "audio")
     } catch (error) {
       console.error('API Error:', error)
-      await m.send(audioResult, { mimetype: "audio/mp4" }, "audio")
+      await m.send(audioResult, { mimetype: "audio/mpeg" }, "audio")
     }
   }
 })
@@ -451,7 +443,7 @@ cmd: "bass",
     ]);
     await m.client.sendMessage(m.chat, {
     audio: require("fs").readFileSync(output ),
-    mimetype: 'audio/mp4',
+    mimetype: 'audio/mpeg',
     ptt: false
     }, { quoted: m
 })
@@ -475,7 +467,7 @@ try {
                 ]);
    await m.client.sendMessage(m.chat, {
      audio: require("fs").readFileSync(outputPath),
-     mimetype: 'audio/mp4',
+     mimetype: 'audio/mpeg',
      ptt: false
      })
   fs.unlinkSync(outputPath);
@@ -496,7 +488,7 @@ try {
   const outputPath = await processAudio(m, "deep", [
                     "-af", "atempo=4/4,asetrate=44500*2/3"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -515,7 +507,7 @@ try {
   const outputPath = await processAudio(m, "earrape", [
                     "-af", "volume=12"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -534,7 +526,7 @@ try {
   const outputPath = await processAudio(m, "fast", [
                     "-filter:a", "atempo=1.63,asetrate=44100"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -553,7 +545,7 @@ try {
   const outputPath = await processAudio(m, "fat", [
                     "-filter:a", "atempo=1.6,asetrate=22100"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -572,7 +564,7 @@ try {
   const outputPath = await processAudio(m, "nightcore", [
                     "-filter:a", "atempo=1.06,asetrate=44100*1.25"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -591,7 +583,7 @@ try {
   const outputPath = await processAudio(m, "reverse", [
                     "-filter_complex", "areverse"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -610,7 +602,7 @@ try {
   const outputPath = await processAudio(m, "squirrel", [
                     "-filter:a", "atempo=0.5,asetrate=65100"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -629,7 +621,7 @@ try {
   const outputPath = await processAudio(m, "robot", [
                     "-af", "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -648,7 +640,7 @@ try {
   const outputPath = await processAudio(m, "slow", [
                     "-filter:a", "atempo=0.7,asetrate=44100"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -667,7 +659,7 @@ try {
   const outputPath = await processAudio(m, "smooth", [
                     "-af", "asubboost=dry=0:wet=1:decay=0.1:feedback=0.1:cutoff=100:slope=0.5:delay=20"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -686,7 +678,7 @@ try {
   const outputPath = await processAudio(m, "chipmunk", [
                     "-filter:a", "atempo=0.8,asetrate=65100*1.3"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -705,7 +697,7 @@ try {
   const outputPath = await processAudio(m, "tremolo", [
                     "-af", "tremolo=f=6:d=0.5"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -724,7 +716,7 @@ try {
   const outputPath = await processAudio(m, "vibrato", [
                     "-af", "vibrato=f=7:d=0.5"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -743,7 +735,7 @@ try {
   const outputPath = await processAudio(m, "8d", [
                     "-af", "apulsator=hz=0.125"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -762,7 +754,7 @@ try {
   const outputPath = await processAudio(m, "echo", [
                     "-af", "aecho=0.8:0.9:1000:0.3"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)
@@ -781,7 +773,7 @@ try {
   const outputPath = await processAudio(m, "flanger", [
                     "-af", "flanger=delay=5:depth=2:regen=5:width=5:speed=2:shape=sine:phase=90:interp=linear"
                 ]);
-   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mp4',      ptt: false      }, { quoted: m})
+   await m.client.sendMessage(m.chat, {      audio: require("fs").readFileSync(outputPath),      mimetype: 'audio/mpeg',      ptt: false      }, { quoted: m})
   fs.unlinkSync(outputPath);
 } catch (e) {
   console.error(e)

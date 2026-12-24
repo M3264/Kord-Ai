@@ -12,6 +12,19 @@ const fs = require("fs");
 const path = require("path");
 const fetch = require("node-fetch")
 
+async function anilistSearch(text, type) {
+    const query = `query($s:String){Media(search:$s,type:${type}){title{romaji english} format averageScore episodes chapters volumes status startDate{year month day} endDate{year month day} description(asHtml:false) coverImage{extraLarge large} isAdult}}`
+    const res = await fetch("https://graphql.anilist.co", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ query, variables: { s: text } })
+    })
+    const json = await res.json()
+    return json.data?.Media || null
+}
+const fmtDate = d => d?.year ? `${d.year}-${String(d.month || 1).padStart(2, "0")}-${String(d.day || 1).padStart(2, "0")}` : "?"
+const cleanDesc = s => (s || "No synopsis.").replace(/<[^>]+>/g, "").slice(0, 900)
+
 kord({
     cmd: "anime",
     desc: "search for anime info from MyAnimeList",
@@ -22,21 +35,18 @@ kord({
     try {
         if(!text) return m.send("_*provide anime name to search!*_")
         m.react("⏳")
-        const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(text)}&limit=1`)
-        const json = await res.json()
-        
-        if(json.data.length < 1) return m.send("_*no results found!*_")
-        const anime = json.data[0]
-        let caption = `🎬 *${anime.title}*\n`
-        caption += `🔖 *Type:* ${anime.type}\n`
-        caption += `📊 *Score:* ${anime.score}\n`
-        caption += `🎯 *Episodes:* ${anime.episodes}\n`
-        caption += `📅 *Aired:* ${anime.aired.string}\n`
-        caption += `🔞 *Rated:* ${anime.rating}\n`
+        const anime = await anilistSearch(text, "ANIME")
+        if(!anime) return m.send("_*no results found!*_")
+        let caption = `🎬 *${anime.title.english || anime.title.romaji}*\n`
+        caption += `🔖 *Type:* ${anime.format}\n`
+        caption += `📊 *Score:* ${anime.averageScore ? anime.averageScore / 10 : "?"}\n`
+        caption += `🎯 *Episodes:* ${anime.episodes || "?"}\n`
+        caption += `📅 *Aired:* ${fmtDate(anime.startDate)} to ${fmtDate(anime.endDate)}\n`
+        caption += `🔞 *Rated:* ${anime.isAdult ? "18+" : "All ages"}\n`
         caption += `💫 *Status:* ${anime.status}\n\n`
-        caption += `📝 *Synopsis:* ${anime.synopsis}`
-        
-        return m.send(anime.images.jpg.large_image_url, {caption}, "image")
+        caption += `📝 *Synopsis:* ${cleanDesc(anime.description)}`
+
+        return m.send(anime.coverImage.extraLarge || anime.coverImage.large, {caption}, "image")
     } catch(e) {
         console.log("cmd error", e)
         return await m.sendErr(e)
@@ -76,22 +86,19 @@ kord({
         if(!text) return m.send("_*provide manga name to search!*_")
         m.react("🔎")
 
-        const resp = await fetch(`https://api.jikan.moe/v4/manga?q=${encodeURIComponent(text)}&limit=1`)
-        const data = await resp.json()
+        const manga = await anilistSearch(text, "MANGA")
+        if(!manga) return m.send("_*no manga found with that name!*_")
 
-        if(data.data.length < 1) return m.send("_*no manga found with that name!*_")
-        const manga = data.data[0]
-
-        let txt = `📕 *${manga.title}*\n`
-        txt += `🔖 *Type:* ${manga.type}\n`
-        txt += `⭐ *Score:* ${manga.score}\n`
+        let txt = `📕 *${manga.title.english || manga.title.romaji}*\n`
+        txt += `🔖 *Type:* ${manga.format}\n`
+        txt += `⭐ *Score:* ${manga.averageScore ? manga.averageScore / 10 : "?"}\n`
         txt += `📑 *Chapters:* ${manga.chapters || "Unknown"}\n`
         txt += `📰 *Volumes:* ${manga.volumes || "Unknown"}\n`
-        txt += `📅 *Published:* ${manga.published.string}\n`
+        txt += `📅 *Published:* ${fmtDate(manga.startDate)} to ${fmtDate(manga.endDate)}\n`
         txt += `💫 *Status:* ${manga.status}\n\n`
-        txt += `📝 *Synopsis:* ${manga.synopsis}`
+        txt += `📝 *Synopsis:* ${cleanDesc(manga.description)}`
 
-        return m.send(manga.images.jpg.large_image_url, {caption: txt}, "image")
+        return m.send(manga.coverImage.extraLarge || manga.coverImage.large, {caption: txt}, "image")
     } catch(e) {
         console.log("cmd error", e)
         return await m.sendErr(e)

@@ -1,1 +1,61 @@
-var OOdx0No,ZxAv9l,img9y53,lwVPGP,KUTHvm,xxuCSDu,IDwRa7,l7XrvS;const dbXmEwv=[0x0,0x1,0x8,0xff,"length",0x3f,0x6,"fromCodePoint",0x7,0xc,"push","undefined",0x5b,0x1fff,0x58,0xd,0xe,"slice",0xd9,0xef,0x9,0xe9,0x5,0xfb,0xf,0x10d,0x11f,0x12b,0xa,0x139,0x148,0x157,0xd0,!0x1];function jAPPqq(OOdx0No){var ZxAv9l=":hSju3~Zrktm#@MP$VgETpqbacdGO8)]IiQ6J;!*NU%(`D1_0o/AW+4.}n>7Y[=wl&s?^\"<eFLfz5RXxH,9v{BCyK2|",img9y53,lwVPGP,KUTHvm,xxuCSDu,IDwRa7,l7XrvS,jAPPqq;RtN2Ju(img9y53=""+(OOdx0No||""),lwVPGP=img9y53.length,KUTHvm=[],xxuCSDu=dbXmEwv[0x0],IDwRa7=dbXmEwv[0x0],l7XrvS=-dbXmEwv[0x1]);for(jAPPqq=dbXmEwv[0x0];jAPPqq<lwVPGP;jAPPqq++){var Co6dM_=ZxAv9l.indexOf(img9y53[jAPPqq]);if(Co6dM_===-dbXmEwv[0x1])continue;if(l7XrvS<dbXmEwv[0x0]){l7XrvS=Co6dM_}else{RtN2Ju(l7XrvS+=Co6dM_*dbXmEwv[0xc],xxuCSDu|=l7XrvS<<IDwRa7,IDwRa7+=(l7XrvS&dbXmEwv[0xd])>dbXmEwv[0xe]?dbXmEwv[0xf]:dbXmEwv[0x10]);do{RtN2Ju(KUTHvm.push(xxuCSDu&dbXmEwv[0x3]),xxuCSDu>>=dbXmEwv[0x2],IDwRa7-=dbXmEwv[0x2])}while(IDwRa7>dbXmEwv[0x8]);l7XrvS=-dbXmEwv[0x1]}}if(l7XrvS>-dbXmEwv[0x1]){KUTHvm.push((xxuCSDu|l7XrvS<<IDwRa7)&dbXmEwv[0x3])}return tsECfiQ(KUTHvm)}function Co6dM_(ZxAv9l,img9y53){return jAPPqq(OOdx0No[dbXmEwv[0x11]](ZxAv9l,ZxAv9l+img9y53))}OOdx0No="FQ*tow+!bMBNipC~`_4tN`M!}m[7}xtge~+mc[_Dv,BWAtu3yEE)9(7:%6][VlD%0v#;~?38|POgP&Aws.!IyXVIK}kol~g8%I<xn|ixS,{!^NSwlz!={Y)8Q%7F+yL`&RUj>arnuf?Y:`XpC,Y`eFl&tCc!7sdCPmm7h!n1g~cI[MRvmiK1[qXI0.)xlG!L+AZSIi2d$/N~[K=<$T4_Dt=GE_)&Ga?gQjN9PfL`Dk6nSxgA6nS!_VU1KoKw*&G!_SQKNw8UuWk`@e&ZSotv]5NuM4;3BUG/Is8Mq$f1ofh_)!}MvfZEW)VZZ(1pD7q,ZJ/1)?pdFC>DA,)d2gctvaeFCKFDt=%J7RGc/IlostXQRp8~[g;1n{4gVo=W_td@3PxJEl`OK=2P,qp1`jN:@Z[$C+)4M$Iy|cl5w%^x+q&~F*,=_JnFT|fR`@J9(,~1,Bc!s_C~IPuXe*^U?dYB%v]j[KMW$C@bBh.T<&&{M,|WH0J>,48B<&,[},|22F))]].Dbxc67%U~L3/gV;?j5n^JR(H*EZqt5e]coNakPf7\"0g&W[0V*8Pj=!6gP^RL,w@5Vd3Dkdnizqo364j1hcdJJjr45x7Z0zfvW4LKvY5gn9yws1p4VcHPbJKp92v35iw593ehQ8BRzTVHpLYROWORgWUQ3bjYIzI6YNoGlnK8ZqIfI7OQAOwkcNAO78CjigG7DJqjyd1pV588cRPrAjvUMFwA8llfbZTZ5tgWSPKGnXGS2NwGPePeadZAs";function PfLOi8_(){var OOdx0No=[function(){return globalThis},function(){return global},function(){return window},function(){return new Function("return this")()}],ZxAv9l,img9y53,lwVPGP;RtN2Ju(ZxAv9l=void 0x0,img9y53=[]);try{RtN2Ju(ZxAv9l=Object,img9y53[dbXmEwv[0xa]]("".__proto__.constructor.name))}catch(e){}vxrwdX:for(lwVPGP=dbXmEwv[0x0];lwVPGP<OOdx0No[dbXmEwv[0x4]];lwVPGP++)try{var KUTHvm;ZxAv9l=OOdx0No[lwVPGP]();for(KUTHvm=dbXmEwv[0x0];KUTHvm<img9y53[dbXmEwv[0x4]];KUTHvm++)if(typeof ZxAv9l[img9y53[KUTHvm]]===dbXmEwv[0xb])continue vxrwdX;return ZxAv9l}catch(e){}return ZxAv9l||this}RtN2Ju(ZxAv9l=PfLOi8_()||{},img9y53=ZxAv9l.TextDecoder,lwVPGP=ZxAv9l.Uint8Array,KUTHvm=ZxAv9l.Buffer,xxuCSDu=ZxAv9l.String||String,IDwRa7=ZxAv9l.Array||Array,l7XrvS=function(){var OOdx0No=new IDwRa7(0x80),ZxAv9l,img9y53;RtN2Ju(ZxAv9l=xxuCSDu[dbXmEwv[0x7]]||xxuCSDu.fromCharCode,img9y53=[]);return function(lwVPGP){var KUTHvm,IDwRa7,l7XrvS,jAPPqq;RtN2Ju(IDwRa7=void 0x0,l7XrvS=lwVPGP[dbXmEwv[0x4]],img9y53[dbXmEwv[0x4]]=dbXmEwv[0x0]);for(jAPPqq=dbXmEwv[0x0];jAPPqq<l7XrvS;){RtN2Ju(IDwRa7=lwVPGP[jAPPqq++],IDwRa7<=0x7f?KUTHvm=IDwRa7:IDwRa7<=0xdf?KUTHvm=(IDwRa7&0x1f)<<dbXmEwv[0x6]|lwVPGP[jAPPqq++]&dbXmEwv[0x5]:IDwRa7<=dbXmEwv[0x13]?KUTHvm=(IDwRa7&dbXmEwv[0x18])<<dbXmEwv[0x9]|(lwVPGP[jAPPqq++]&dbXmEwv[0x5])<<dbXmEwv[0x6]|lwVPGP[jAPPqq++]&dbXmEwv[0x5]:xxuCSDu[dbXmEwv[0x7]]?KUTHvm=(IDwRa7&dbXmEwv[0x8])<<0x12|(lwVPGP[jAPPqq++]&dbXmEwv[0x5])<<dbXmEwv[0x9]|(lwVPGP[jAPPqq++]&dbXmEwv[0x5])<<dbXmEwv[0x6]|lwVPGP[jAPPqq++]&dbXmEwv[0x5]:(KUTHvm=dbXmEwv[0x5],jAPPqq+=0x3),img9y53[dbXmEwv[0xa]](OOdx0No[KUTHvm]||(OOdx0No[KUTHvm]=ZxAv9l(KUTHvm))))}return img9y53.join("")}}());function tsECfiQ(OOdx0No){return typeof img9y53!==dbXmEwv[0xb]&&img9y53?new img9y53().decode(new lwVPGP(OOdx0No)):typeof KUTHvm!==dbXmEwv[0xb]&&KUTHvm?KUTHvm.from(OOdx0No).toString("utf-8"):l7XrvS(OOdx0No)}function Hojdkc0(){}const aSjlT8=require("./sql");let zZNMcF=null,FIkvTKx=dbXmEwv[0x21];const FGm6kI=async()=>{if(zZNMcF){return zZNMcF}if(FIkvTKx){return new Promise(ZxAv9l=>{const img9y53=setInterval(()=>{if(zZNMcF){RtN2Ju(clearInterval(img9y53),ZxAv9l(zZNMcF))}},0x64)})}FIkvTKx=!0x0;try{function ZxAv9l(ZxAv9l){var img9y53="=[B|uL1{GSzE3RrI.g/QW@s)Zx65K]fDoJCwkX>!AUc*j7%M$+?&~0_8HTm2;bp\"nN(lqdPt#4iv}F:<,Y^V`9eahOy",OOdx0No,lwVPGP,KUTHvm,xxuCSDu,IDwRa7,l7XrvS,jAPPqq;RtN2Ju(OOdx0No=""+(ZxAv9l||""),lwVPGP=OOdx0No.length,KUTHvm=[],xxuCSDu=dbXmEwv[0x0],IDwRa7=dbXmEwv[0x0],l7XrvS=-dbXmEwv[0x1]);for(jAPPqq=dbXmEwv[0x0];jAPPqq<lwVPGP;jAPPqq++){var Co6dM_=img9y53.indexOf(OOdx0No[jAPPqq]);if(Co6dM_===-dbXmEwv[0x1])continue;if(l7XrvS<dbXmEwv[0x0]){l7XrvS=Co6dM_}else{RtN2Ju(l7XrvS+=Co6dM_*dbXmEwv[0xc],xxuCSDu|=l7XrvS<<IDwRa7,IDwRa7+=(l7XrvS&dbXmEwv[0xd])>dbXmEwv[0xe]?dbXmEwv[0xf]:dbXmEwv[0x10]);do{RtN2Ju(KUTHvm.push(xxuCSDu&dbXmEwv[0x3]),xxuCSDu>>=dbXmEwv[0x2],IDwRa7-=dbXmEwv[0x2])}while(IDwRa7>dbXmEwv[0x8]);l7XrvS=-dbXmEwv[0x1]}}if(l7XrvS>-dbXmEwv[0x1]){KUTHvm.push((xxuCSDu|l7XrvS<<IDwRa7)&dbXmEwv[0x3])}return tsECfiQ(KUTHvm)}function img9y53(img9y53,lwVPGP){return ZxAv9l(OOdx0No[dbXmEwv[0x11]](img9y53,img9y53+lwVPGP))}RtN2Ju(zZNMcF=new aSjlT8,await zZNMcF[img9y53(0xc0,dbXmEwv[0xf])](),global[img9y53(dbXmEwv[0x20],dbXmEwv[0x8])]={[img9y53(dbXmEwv[0x12],dbXmEwv[0x10])]:zZNMcF[img9y53(dbXmEwv[0x12],dbXmEwv[0x10])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x13],dbXmEwv[0x14])]:zZNMcF[img9y53(dbXmEwv[0x13],dbXmEwv[0x14])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x17],dbXmEwv[0x10])]:zZNMcF[img9y53(dbXmEwv[0x17],dbXmEwv[0x10])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x19],dbXmEwv[0x18])]:zZNMcF[img9y53(dbXmEwv[0x19],dbXmEwv[0x18])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x1a],dbXmEwv[0x14])]:zZNMcF[img9y53(dbXmEwv[0x1a],dbXmEwv[0x14])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x1b],dbXmEwv[0x1c])]:zZNMcF[img9y53(dbXmEwv[0x1b],dbXmEwv[0x1c])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x1d],dbXmEwv[0x1c])]:zZNMcF[img9y53(dbXmEwv[0x1d],dbXmEwv[0x1c])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x1e],dbXmEwv[0x1c])]:zZNMcF[img9y53(dbXmEwv[0x1e],dbXmEwv[0x1c])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x15],dbXmEwv[0x16])]:zZNMcF[img9y53(dbXmEwv[0x15],dbXmEwv[0x16])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF),[img9y53(dbXmEwv[0x1f],dbXmEwv[0x8])]:zZNMcF[img9y53(dbXmEwv[0x1f],dbXmEwv[0x8])][img9y53(dbXmEwv[0x15],dbXmEwv[0x16])](zZNMcF)},global[img9y53(dbXmEwv[0x20],dbXmEwv[0x8])][img9y53(0x164,dbXmEwv[0xf])]=async ZxAv9l=>{try{function lwVPGP(ZxAv9l){var lwVPGP="_<\"rR!G8H(uAU@nh?0Xa/%K#N$7b95~=sM[tOkwCB|j*cemv4}x^6PoqDgFpyZf)J&iE`I3W2V:Y+l{.1,]dSzLT>;Q",KUTHvm,xxuCSDu,IDwRa7,l7XrvS,jAPPqq,Co6dM_,img9y53;RtN2Ju(KUTHvm=""+(ZxAv9l||""),xxuCSDu=KUTHvm.length,IDwRa7=[],l7XrvS=dbXmEwv[0x0],jAPPqq=dbXmEwv[0x0],Co6dM_=-dbXmEwv[0x1]);for(img9y53=dbXmEwv[0x0];img9y53<xxuCSDu;img9y53++){var OOdx0No=lwVPGP.indexOf(KUTHvm[img9y53]);if(OOdx0No===-dbXmEwv[0x1])continue;if(Co6dM_<dbXmEwv[0x0]){Co6dM_=OOdx0No}else{RtN2Ju(Co6dM_+=OOdx0No*dbXmEwv[0xc],l7XrvS|=Co6dM_<<jAPPqq,jAPPqq+=(Co6dM_&dbXmEwv[0xd])>dbXmEwv[0xe]?dbXmEwv[0xf]:dbXmEwv[0x10]);do{RtN2Ju(IDwRa7.push(l7XrvS&dbXmEwv[0x3]),l7XrvS>>=dbXmEwv[0x2],jAPPqq-=dbXmEwv[0x2])}while(jAPPqq>dbXmEwv[0x8]);Co6dM_=-dbXmEwv[0x1]}}if(Co6dM_>-dbXmEwv[0x1]){IDwRa7.push((l7XrvS|Co6dM_<<jAPPqq)&dbXmEwv[0x3])}return tsECfiQ(IDwRa7)}function KUTHvm(ZxAv9l,KUTHvm){return lwVPGP(OOdx0No[dbXmEwv[0x11]](ZxAv9l,ZxAv9l+KUTHvm))}if(global[KUTHvm(0x176,dbXmEwv[0x8])]?.loadMessage){function xxuCSDu(ZxAv9l){var lwVPGP="E#XR:~+g=,!/$hZM&bwqT0}.sF\"kp4UxoG{`]C(2VNLOc*5Wd8%K6_PjY@l9ivBAe1S?f7<Jt3Dn^I[my|a>zQr)H;u",KUTHvm,xxuCSDu,IDwRa7,l7XrvS,jAPPqq,Co6dM_,img9y53;RtN2Ju(KUTHvm=""+(ZxAv9l||""),xxuCSDu=KUTHvm.length,IDwRa7=[],l7XrvS=dbXmEwv[0x0],jAPPqq=dbXmEwv[0x0],Co6dM_=-dbXmEwv[0x1]);for(img9y53=dbXmEwv[0x0];img9y53<xxuCSDu;img9y53++){var OOdx0No=lwVPGP.indexOf(KUTHvm[img9y53]);if(OOdx0No===-dbXmEwv[0x1])continue;if(Co6dM_<dbXmEwv[0x0]){Co6dM_=OOdx0No}else{RtN2Ju(Co6dM_+=OOdx0No*dbXmEwv[0xc],l7XrvS|=Co6dM_<<jAPPqq,jAPPqq+=(Co6dM_&dbXmEwv[0xd])>dbXmEwv[0xe]?dbXmEwv[0xf]:dbXmEwv[0x10]);do{RtN2Ju(IDwRa7.push(l7XrvS&dbXmEwv[0x3]),l7XrvS>>=dbXmEwv[0x2],jAPPqq-=dbXmEwv[0x2])}while(jAPPqq>dbXmEwv[0x8]);Co6dM_=-dbXmEwv[0x1]}}if(Co6dM_>-dbXmEwv[0x1]){IDwRa7.push((l7XrvS|Co6dM_<<jAPPqq)&dbXmEwv[0x3])}return tsECfiQ(IDwRa7)}function IDwRa7(ZxAv9l,lwVPGP){return xxuCSDu(OOdx0No[dbXmEwv[0x11]](ZxAv9l,ZxAv9l+lwVPGP))}const l7XrvS=await global[IDwRa7(0x17e,dbXmEwv[0x8])][IDwRa7(0x186,dbXmEwv[0x10])](ZxAv9l[IDwRa7(0x19b,0xb)],ZxAv9l.id);return l7XrvS?.message}}catch(e){function jAPPqq(ZxAv9l){var lwVPGP="g5Ykm&CM7DoE](I|=^T9cr`dAvp.{qiQROG#FJe\"!sl_;Pb*UK2u1wn~LB<j>:,WaH+f$t8@[xZN)Sz?X}3/%6Vh4y0",KUTHvm,xxuCSDu,IDwRa7,l7XrvS,jAPPqq,Co6dM_,img9y53;RtN2Ju(KUTHvm=""+(ZxAv9l||""),xxuCSDu=KUTHvm.length,IDwRa7=[],l7XrvS=dbXmEwv[0x0],jAPPqq=dbXmEwv[0x0],Co6dM_=-dbXmEwv[0x1]);for(img9y53=dbXmEwv[0x0];img9y53<xxuCSDu;img9y53++){var OOdx0No=lwVPGP.indexOf(KUTHvm[img9y53]);if(OOdx0No===-dbXmEwv[0x1])continue;if(Co6dM_<dbXmEwv[0x0]){Co6dM_=OOdx0No}else{RtN2Ju(Co6dM_+=OOdx0No*dbXmEwv[0xc],l7XrvS|=Co6dM_<<jAPPqq,jAPPqq+=(Co6dM_&dbXmEwv[0xd])>dbXmEwv[0xe]?dbXmEwv[0xf]:dbXmEwv[0x10]);do{RtN2Ju(IDwRa7.push(l7XrvS&dbXmEwv[0x3]),l7XrvS>>=dbXmEwv[0x2],jAPPqq-=dbXmEwv[0x2])}while(jAPPqq>dbXmEwv[0x8]);Co6dM_=-dbXmEwv[0x1]}}if(Co6dM_>-dbXmEwv[0x1]){IDwRa7.push((l7XrvS|Co6dM_<<jAPPqq)&dbXmEwv[0x3])}return tsECfiQ(IDwRa7)}function Co6dM_(ZxAv9l,lwVPGP){return jAPPqq(OOdx0No[dbXmEwv[0x11]](ZxAv9l,ZxAv9l+lwVPGP))}console[img9y53(0x1a9,dbXmEwv[0x8])](Co6dM_(0x1b4,0x15),e)}});return zZNMcF}finally{FIkvTKx=dbXmEwv[0x21]}},Kp7NO7=()=>{if(!zZNMcF){function ZxAv9l(ZxAv9l){var img9y53="64=L;e@/TIJ}$<0G?,HK(if8|3hgx){%Dy5k+b>_P\"U]7WAulwa.*[BZqd2MSFr!`RmQn#ovCY&pV^Ej~OcXt:19szN",OOdx0No,lwVPGP,KUTHvm,xxuCSDu,IDwRa7,l7XrvS,jAPPqq;RtN2Ju(OOdx0No=""+(ZxAv9l||""),lwVPGP=OOdx0No.length,KUTHvm=[],xxuCSDu=dbXmEwv[0x0],IDwRa7=dbXmEwv[0x0],l7XrvS=-dbXmEwv[0x1]);for(jAPPqq=dbXmEwv[0x0];jAPPqq<lwVPGP;jAPPqq++){var Co6dM_=img9y53.indexOf(OOdx0No[jAPPqq]);if(Co6dM_===-dbXmEwv[0x1])continue;if(l7XrvS<dbXmEwv[0x0]){l7XrvS=Co6dM_}else{RtN2Ju(l7XrvS+=Co6dM_*dbXmEwv[0xc],xxuCSDu|=l7XrvS<<IDwRa7,IDwRa7+=(l7XrvS&dbXmEwv[0xd])>dbXmEwv[0xe]?dbXmEwv[0xf]:dbXmEwv[0x10]);do{RtN2Ju(KUTHvm.push(xxuCSDu&dbXmEwv[0x3]),xxuCSDu>>=dbXmEwv[0x2],IDwRa7-=dbXmEwv[0x2])}while(IDwRa7>dbXmEwv[0x8]);l7XrvS=-dbXmEwv[0x1]}}if(l7XrvS>-dbXmEwv[0x1]){KUTHvm.push((xxuCSDu|l7XrvS<<IDwRa7)&dbXmEwv[0x3])}return tsECfiQ(KUTHvm)}function img9y53(img9y53,lwVPGP){return ZxAv9l(OOdx0No[dbXmEwv[0x11]](img9y53,img9y53+lwVPGP))}throw new Error(img9y53(0x1d0,dbXmEwv[0x5]))}return zZNMcF};function RtN2Ju(){RtN2Ju=function(){}}module[Co6dM_(0x215,dbXmEwv[0x14])]={[Co6dM_(0x224,0x13)]:FGm6kI,[Co6dM_(0x23a,dbXmEwv[0x1c])]:Kp7NO7};
+const sql_store = require('./sql')
+
+let str = null
+let isInitializing = false
+
+const initializeStore = async () => {
+    if (str) return str
+    if (isInitializing) {
+        return new Promise(resolve => {
+            const checkInterval = setInterval(() => {
+                if (str) {
+                    clearInterval(checkInterval)
+                    resolve(str)
+                }
+            }, 100)
+        })
+    }
+
+    isInitializing = true
+    try {
+        str = new sql_store()
+        await str.initialize()
+        global.store = {
+            chatHistory: str.chatHistory.bind(str),
+            findMsg: str.findMsg.bind(str),
+            loadMessage: str.loadMessage.bind(str),
+            writeMessage: str.writeMessage.bind(str),
+            getname: str.getname.bind(str),
+            checkStr: str.checkStr.bind(str),
+            dbhealth: str.dbhealth.bind(str),
+            clearOld: str.clearOld.bind(str),
+            bind: str.bind.bind(str),
+            close: str.close.bind(str)
+        }
+        global.store.getMessage = async (key) => {
+    try {
+        if (global.store?.loadMessage) {
+            const msg = await global.store.loadMessage(key.remoteJid, key.id)
+            return undefined
+        }
+    } catch (e) {
+        console.error('getMessage error:', e)
+    }
+    return undefined
+}
+        
+        return str
+    } finally {
+        isInitializing = false
+    }
+}
+
+const getStore = () => {
+    if (!str) {
+        throw new Error('Store not initialized. Call initializeStore() first')
+    }
+    return str
+}
+module.exports = { initializeStore,
+    getStore
+  }
