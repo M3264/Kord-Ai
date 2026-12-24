@@ -290,7 +290,7 @@ async function updateBot(m, text) {
                        `Recent update:\n${commitList}${moreCommits}\n\n` +
                        `Use *${prefix}update now* to update`
             
-            await m.send(msg)
+            await m.sendPillButtons(msg, [{ id: `${prefix}update now`, text: 'Update now' }])
             return
         }
         
