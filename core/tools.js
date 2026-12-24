@@ -1250,19 +1250,25 @@ function chatbotProvider() {
   const key = cfg.CHATBOT_APIKEY || process.env.CHATBOT_APIKEY || cfg.OPENAI_API_KEY || cfg.GEMINI_API_KEY || cfg.GEMINI_APIKEY || ""
   if (!key) return null
   const model = cfg.CHATBOT_MODEL || process.env.CHATBOT_MODEL || ""
-  if (key.startsWith("AIza") || key.startsWith("AQ.")) return { name: "gemini", key, base: "https://generativelanguage.googleapis.com/v1beta/openai", model: model || "gemini-2.5-flash" }
+  if (key.startsWith("AIza") || key.startsWith("AQ.")) return { name: "gemini", key, base: "https://generativelanguage.googleapis.com/v1beta/openai", model: model || "gemini-flash-lite-latest" }
   return { name: "openai", key, base: "https://api.openai.com/v1", model: model || "gpt-4o-mini" }
 }
 
 async function providerChat(messages, maxTokens = 800) {
   const prov = chatbotProvider()
   if (!prov) throw new Error("No AI key set. Add CHATBOT_APIKEY in config.")
-  const r = await fetch(prov.base + "/chat/completions", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + prov.key, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: prov.model, messages, max_tokens: maxTokens }),
-    signal: AbortSignal.timeout(30000),
-  })
+  const models = prov.name === "gemini" ? [...new Set([prov.model, "gemini-2.0-flash", "gemini-flash-latest"])] : [prov.model]
+  let r
+  for (const model of models) {
+    r = await fetch(prov.base + "/chat/completions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + prov.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages, max_tokens: maxTokens }),
+      signal: AbortSignal.timeout(30000),
+    })
+    if (r.status !== 404) break
+    await r.text().catch(() => {})
+  }
   const t = await r.text()
   let j
   try { j = JSON.parse(t) } catch { throw new Error(prov.name + " HTTP " + r.status + ": " + t.slice(0, 200)) }

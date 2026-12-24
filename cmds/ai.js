@@ -320,18 +320,8 @@ kord({
       m.client.sendPresenceUpdate("paused", m.chat).catch(() => {})
       console.error("AI response error:", error)
 
-      let errorMessage = "rate limit, try again."
-      if (/no ai key/i.test(error.message)) errorMessage = "no AI key set." + await keyNotice()
-
-      if (error.message.includes('timeout')) {
-        errorMessage = "Response took too long, please try again"
-      } else if (error.message.includes('rate limit')) {
-        errorMessage = "Too many requests, please wait a moment"
-      } else if (error.message.includes('server error')) {
-        errorMessage = "AI service is temporarily unavailable"
-      }
-
-      return await m.send(errorMessage, { linkPreview: false })
+      if (/no ai key/i.test(error.message)) return await m.send("no AI key set." + await keyNotice(), { linkPreview: false })
+      return await m.sendErr(error)
     }
   } catch (e) {
     console.log("cmd error", e)
