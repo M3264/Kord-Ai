@@ -1250,7 +1250,7 @@ function chatbotProvider() {
   const key = cfg.CHATBOT_APIKEY || process.env.CHATBOT_APIKEY || cfg.OPENAI_API_KEY || cfg.GEMINI_API_KEY || cfg.GEMINI_APIKEY || ""
   if (!key) return null
   const model = cfg.CHATBOT_MODEL || process.env.CHATBOT_MODEL || ""
-  if (key.startsWith("AIza")) return { name: "gemini", key, base: "https://generativelanguage.googleapis.com/v1beta/openai", model: model || "gemini-2.5-flash" }
+  if (key.startsWith("AIza") || key.startsWith("AQ.")) return { name: "gemini", key, base: "https://generativelanguage.googleapis.com/v1beta/openai", model: model || "gemini-2.5-flash" }
   return { name: "openai", key, base: "https://api.openai.com/v1", model: model || "gpt-4o-mini" }
 }
 
