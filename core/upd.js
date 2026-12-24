@@ -191,6 +191,7 @@ async function update() {
             await fs.writeFile(cfg.ver, latest.sha)
         }
 
+        try { require('./theme-patch') } catch {}
         if (hasPackageJson && failed.length === 0) {
             try {
                 await installDeps()
