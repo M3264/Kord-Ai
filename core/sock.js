@@ -356,8 +356,8 @@ async function sendMsg(s) {
 
 function startKeepAlive(s) {
     stopInt()
-    if (config().BOT_PRESENCE && s?._connected) {
-        s.sendPresenceUpdate(config().BOT_PRESENCE, ownerJid).catch(() => {})
+    if (s?._connected && !toBoolean(config().ALWAYS_ONLINE)) {
+        s.sendPresenceUpdate('unavailable').catch(() => {})
     }
     ramInt = setTimeout(() => ramLog('idle-1min'), 60 * 1000)
 }

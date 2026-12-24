@@ -347,7 +347,7 @@ class sockE {
         if (type === 'available' || type === 'unavailable') {
             return this.client.presence.send(type)
         }
-        const state = type === 'composing' ? 'composing' : type === 'recording' ? 'recording' : 'paused'
+        const state = type === 'composing' || type === 'typing' ? 'composing' : type === 'recording' ? 'recording' : 'paused'
         return this.client.presence.sendChatstate(jid, { state })
     }
 
