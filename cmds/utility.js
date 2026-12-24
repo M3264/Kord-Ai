@@ -372,11 +372,11 @@ kord({
     let msg
 
     if (type === 'image') {
-      msg = { image: { url: damn }, caption: m.quoted.caption || "" }
+      msg = { image: { url: damn }, caption: mediaObj.caption || m.quoted.caption || "" }
     } else if (type === 'video') {
-      msg = { video: { url: damn }, caption: m.quoted.caption || "" }
+      msg = { video: { url: damn }, caption: mediaObj.caption || m.quoted.caption || "" }
     } else if (type === 'audio') {
-      msg = { audio: { url: damn }, ptt: false, caption: m.quoted.caption || "" }
+      msg = { audio: { url: damn }, ptt: false, caption: mediaObj.caption || m.quoted.caption || "" }
     } else {
       await require("fs").promises.unlink(damn)
       return await m.send("_*Unsupported media type*_")
@@ -440,11 +440,11 @@ kord({
       let msg
 
       if (type === 'image') {
-        msg = { image: { url: damn }, caption: m.quoted.caption || "" }
+        msg = { image: { url: damn }, caption: mediaObj.caption || m.quoted.caption || "" }
       } else if (type === 'video') {
-        msg = { video: { url: damn }, caption: m.quoted.caption || "" }
+        msg = { video: { url: damn }, caption: mediaObj.caption || m.quoted.caption || "" }
       } else if (type === 'audio') {
-        msg = { audio: { url: damn }, ptt: false, caption: m.quoted.caption || "" }
+        msg = { audio: { url: damn }, ptt: false, caption: mediaObj.caption || m.quoted.caption || "" }
       } else {
         await require("fs").promises.unlink(damn)
         return
