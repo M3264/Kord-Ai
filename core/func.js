@@ -1318,7 +1318,7 @@ const handled = globalThis[Symbol.for('kord.antilink.handled.v1')] ||= new Map()
 function extractLinks(text) {
   if (typeof text !== 'string') return []
   const pattern = /(?:https?:\/\/[^\s<>"\x27`]+)|(?<![\p{L}\p{N}_@.\-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})(?::\d{1,5})?(?:[/?#][^\s<>"'`]*)?(?![\p{L}\p{N}_@\-])/giu
-  return Array.from(text.matchAll(pattern), match => match[0].replace(/[.,!?;:)\]}]+$/, ''))
+  return Array.from(text.matchAll(pattern), match => match[0].replace(/[.,!?;:)\]}]+$/, '')).filter(l => !/\.(js|ts|py|json|zip|jpg|png|mp3|mp4|txt|md|html|css)$/i.test(l))
 }
 
 function isPermitted(link, permitted) {
