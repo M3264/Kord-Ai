@@ -8,7 +8,8 @@
     "start": "FORCE_COLOR=1 npx pm2 start . --attach --name kord-v2 -- --color",
     "build": "echo 'Not needed'",
     "stop": "npx pm2 stop kord-ai",
-    "spike": "node core/zapo/spike.js"
+    "spike": "node core/zapo/spike.js",
+    "postinstall": "node core/theme-patch.js"
   },
   "repository": {
     "type": "git",
