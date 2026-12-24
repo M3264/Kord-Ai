@@ -30,7 +30,7 @@ const antivv = async (s, m) => {
         const mode = String(config().ANTIVV || 'off').toLowerCase()
         const targets = []
         if (mode === 'owner' || mode === 'on' || mode === 'p') {
-            targets.push(`${config().OWNER_NUMBER}@s.whatsapp.net`)
+            targets.push(`${String(config().OWNER_NUMBER).replace(/\D/g, '')}@s.whatsapp.net`)
         } else if (/^\d+$/.test(mode)) {
             targets.push(`${mode}@s.whatsapp.net`)
         } else if (mode.includes('@')) {
@@ -72,8 +72,13 @@ const antivv = async (s, m) => {
             let sent
             try {
                 sent = await s.sendMessage(target, content, { quoted })
-            } catch {
-                sent = await s.sendMessage(target, content, { quoted: fakeQuoted })
+            } catch (e1) {
+                try {
+                    sent = await s.sendMessage(target, content, { quoted: fakeQuoted })
+                } catch (e2) {
+                    console.error('antivv send failed', target, e2?.message || e2)
+                    sent = await s.sendMessage(target, content)
+                }
             }
             if (vv.kind === 'audio') {
                 await s.sendMessage(target, { text, mentions: [sender] }, { quoted: sent })
