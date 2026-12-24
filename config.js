@@ -18,7 +18,7 @@ module.exports = {
     STICKER_AUTHOR: process.env.STICKER_AUTHOR || "🤍",
     BOT_PRESENCE: process.env.BOT_PRESENCE || "",
     REACT: process.env.REACT || false,
-    READ_MESSAGE: process.env.READ_MESSAGE || "on",
+    READ_MESSAGE: process.env.READ_MESSAGE || "off",
     OWNER_NAME: process.env.OWNER_NAME || "Mirage",
     BOT_NAME: process.env.BOT_NAME || "Kord",
     ANTIDELETE: process.env.ANTIDELETE || "on",
