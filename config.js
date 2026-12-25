@@ -26,7 +26,7 @@ module.exports = {
     ANTIVV: process.env.ANTIVV || "off",
     AUDIO_DATA: process.env.AUDIO_DATA || "Kord;🤍",
     SUDO: process.env.SUDO || "",
-    REJECT_CALL: process.env.REJECT_CALL || "on",
+    REJECT_CALL: process.env.REJECT_CALL || "off",
     WARNCOUNT: process.env.WARNCOUNT || "4",
     LANG_CODE: process.env.LANG_CODE || "en",
     VV_CMD: process.env.VV_CMD || "🔹",
