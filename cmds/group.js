@@ -1745,12 +1745,12 @@ on: "all",
     if(m.message.reactionMessage) return;
     const cJid = m.key.remoteJid
     const groupMetadata = await getMeta(m.client, m.chat);
-    const admins =  groupMetadata.participants.filter(v => v.admin !== null).map(v => v.jid || v.phoneNumber);
+    const admins =  groupMetadata.participants.filter(v => v.admin !== null).map(v => v.id || v.jid || v.phoneNumber);
     if (m.message?.groupStatusMentionMessage && !m.fromMe) {
     var sdata = await getData("antigm_config");
     if (!Array.isArray(sdata)) return;
     let isExist = sdata.find(entry => entry.chatJid === cJid);
-    if (isExist && !admins.includes(m.sender)) {
+    if (isExist && !admins.includes(m.sender) && !admins.includes(m.senderPn) && !admins.includes(m.lid)) {
     var act = isExist.action
     if (act === "del") {
     await m.send(m, {}, "delete")
@@ -1943,12 +1943,12 @@ on: "all",
     if(m.message.reactionMessage) return;
     const cJid = m.key.remoteJid
     const groupMetadata = await getMeta(m.client, m.chat);
-    const admins =  groupMetadata.participants.filter(v => v.admin !== null).map(v => v.jid || v.phoneNumber);
+    const admins =  groupMetadata.participants.filter(v => v.admin !== null).map(v => v.id || v.jid || v.phoneNumber);
     if (m.mtype === "groupStatusMessageV2" && !m.fromMe) {
     var sdata = await getData("antigsw_config");
     if (!Array.isArray(sdata)) return;
     let isExist = sdata.find(entry => entry.chatJid === cJid);
-    if (isExist && !admins.includes(m.sender)) {
+    if (isExist && !admins.includes(m.sender) && !admins.includes(m.senderPn) && !admins.includes(m.lid)) {
     var act = isExist.action
     if (act === "del") {
     await deleteGcStatus(m)
@@ -2105,12 +2105,12 @@ on: "all",
     if(m.message.reactionMessage) return;
     const cJid = m.key.remoteJid
     const groupMetadata = await getMeta(m.client, m.chat);
-    const admins =  groupMetadata.participants.filter(v => v.admin !== null).map(v => v.jid || v.phoneNumber);
+    const admins =  groupMetadata.participants.filter(v => v.admin !== null).map(v => v.id || v.jid || v.phoneNumber);
     if ((m.isBot || m.isBaileys) && !m.fromMe) {
     var sdata = await getData("antibot_config");
     if (!Array.isArray(sdata)) return;
     let isExist = sdata.find(entry => entry.chatJid === cJid);
-    if (isExist && !admins.includes(m.sender)) {
+    if (isExist && !admins.includes(m.sender) && !admins.includes(m.senderPn) && !admins.includes(m.lid)) {
     var act = isExist.action
     if (act === "del") {
     await m.send(m, {}, "delete")
@@ -2392,9 +2392,9 @@ on: "all",
     const cJid = m.key.remoteJid
     const sender = m.sender
     const groupMetadata = await getMeta(m.client, m.chat)
-    const admins = groupMetadata.participants.filter(v => v.admin !== null).map(v => v.jid || v.phoneNumber)
+    const admins = groupMetadata.participants.filter(v => v.admin !== null).map(v => v.id || v.jid || v.phoneNumber)
     
-    if (admins.includes(sender)) return
+    if (admins.includes(sender) || admins.includes(m.senderPn) || admins.includes(m.lid)) return
     
     if (m.message && !m.message.reactionMessage) {
     var sdata = await getData("antispam_config")
@@ -2618,9 +2618,9 @@ on: "all",
     const cJid = m.key.remoteJid
     const sender = m.sender
     const groupMetadata = await getMeta(m.client, m.chat)
-    const admins = groupMetadata.participants.filter(v => v.admin !== null).map(v => v.jid || v.phoneNumber)
+    const admins = groupMetadata.participants.filter(v => v.admin !== null).map(v => v.id || v.jid || v.phoneNumber)
     
-    if (admins.includes(sender)) return
+    if (admins.includes(sender) || admins.includes(m.senderPn) || admins.includes(m.lid)) return
     
     if (m.mentionedJid && m.mentionedJid.length > 0) {
     var sdata = await getData("antitag_config")

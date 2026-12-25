@@ -1257,7 +1257,7 @@ function chatbotProvider() {
 async function providerChat(messages, maxTokens = 800) {
   const prov = chatbotProvider()
   if (!prov) throw new Error("No AI key set. Add CHATBOT_APIKEY in config.")
-  const models = prov.name === "gemini" ? [...new Set([prov.model, "gemini-2.0-flash", "gemini-flash-latest"])] : [prov.model]
+  const models = prov.name === "gemini" ? [...new Set([prov.model, "gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-flash-latest"])] : [prov.model]
   let r
   for (const model of models) {
     r = await fetch(prov.base + "/chat/completions", {
@@ -1266,7 +1266,7 @@ async function providerChat(messages, maxTokens = 800) {
       body: JSON.stringify({ model, messages, max_tokens: maxTokens }),
       signal: AbortSignal.timeout(30000),
     })
-    if (r.status !== 404) break
+    if (r.status !== 404 && r.status !== 429) break
     await r.text().catch(() => {})
   }
   const t = await r.text()

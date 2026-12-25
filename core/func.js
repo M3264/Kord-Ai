@@ -404,7 +404,7 @@ async function isAdmin(m) {
     if (!m.isGroup) return false
     return cached(`admin:${m.chat}:${m.sender}`, async () => {
         const admins = await getAdmins(m.client, m.chat)
-        return admins.includes(m.sender) || admins.includes(m.lid)
+        return admins.includes(m.sender) || admins.includes(m.senderPn) || admins.includes(m.lid)
     })
 }
 
