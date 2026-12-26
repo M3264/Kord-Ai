@@ -135,8 +135,6 @@ function groupMeta(meta) {
 class sockE {
     constructor(client) {
         this.client = client
-        // wrap native message.send so direct native sends (e.g. m.client.client.message.send)
-        // are also persisted to the store, like compat sends are
         if (this.client?.message?.send) {
             const nativeSend = this.client.message.send.bind(this.client.message)
             this.client.message.send = async (to, content, options = {}) => {

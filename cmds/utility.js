@@ -350,7 +350,6 @@ kord({
       m.quoted?.mtype !== 'viewOnceMessageV2'
     ) return await m.send("*_Reply To A Viewonce Message*_")
 
-    // view-once TEXT -> resend as normal text
     const q = m.quoted
     if (q?.mtype === 'extendedTextMessage' || q?.mtype === 'conversation') {
       const stored = q?.id
@@ -423,7 +422,6 @@ kord({
   fromMe: true,
 }, async (m, text) => {
   try {
-    // react with VV_CMD emoji on a view-once message -> forward to owner DM as normal
     if (m.mtype === 'reactionMessage') {
       const emo = (m.msg?.text || '').replace(/\uFE0F/g, '')
       const want = String(config().VV_CMD || '').replace(/\uFE0F/g, '')
@@ -437,10 +435,8 @@ kord({
         || orig.message.viewOnceMessage?.message
         || orig.message.viewOnceMessageV2Extension?.message
         || orig.message
-      // text
       const t = inner.extendedTextMessage?.text || inner.conversation
       if (t) return await m.client.sendMessage(m.ownerJid, { text: t }, { quoted: m.data })
-      // media
       const innerType = Object.keys(inner).find(k => /image|video|audio|sticker|document/.test(k))
       if (innerType) {
         const mediaObj = inner[innerType]
@@ -456,7 +452,8 @@ kord({
       }
       return
     }
-    if ((text || '').replace(/\uFE0F/g, '').toLowerCase().includes(String(config().VV_CMD || '').replace(/\uFE0F/g, ''))) {
+    const vvCmd = String(config().VV_CMD || '').replace(/\uFE0F/g, '')
+    if (vvCmd && (text || '').replace(/\uFE0F/g, '').toLowerCase().includes(vvCmd)) {
       if (
         !m.quoted?.viewOnce &&
         !m.quoted?.viewOnceMessageV2 &&
@@ -464,7 +461,6 @@ kord({
         m.quoted?.mtype !== "viewOnceMessageV2"
       ) return
 
-      // view-once TEXT -> send as normal text to owner
       const q = m.quoted
       if (q?.mtype === 'extendedTextMessage' || q?.mtype === 'conversation') {
         const stored = q?.id

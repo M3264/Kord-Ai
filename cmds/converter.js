@@ -411,7 +411,6 @@ cmd: "tovv",
 }, async (m, text) => {
   try {
     const media = (m.image || m.video) ? m : m.quoted
-    // quoted text → view-once text
     if (media && !media.image && !media.video && !media.audio && (media.text || media.conversation || media.extendedTextMessage)) {
       const t = media.text || media.conversation || media.extendedTextMessage?.text
       if (t) return await m.client.client.message.send(m.chat, {
@@ -425,7 +424,6 @@ cmd: "tovv",
     } else if (media.video) {
       return await m.send(buf, { viewOnce: true }, "video")
     } else if (media.audio) {
-      // whatsapp doesn't support view-once audio — send normally
       return await m.send(buf, {}, "audio")
     }
   } catch (e) {
