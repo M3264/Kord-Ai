@@ -348,7 +348,19 @@ kord({
       !m.quoted?.viewOnceMessageV2 &&
       m.quoted?.mtype !== 'viewOnceMessageV2Extension' &&
       m.quoted?.mtype !== 'viewOnceMessageV2'
-    ) return await m.send("_*𝌫 Reply To A Viewonce Message*_")
+    ) return await m.send("*_Reply To A Viewonce Message*_")
+
+    // view-once TEXT -> resend as normal text
+    const q = m.quoted
+    if (q?.mtype === 'extendedTextMessage' || q?.mtype === 'conversation') {
+      const stored = q?.id
+        ? await global.store?.loadMessage?.(q.chat || m.chat, q.id)
+          || await global.store?.findMsg?.(q.id)  // jid mismatch fallback
+        : null
+      const raw = stored?.message || {}
+      const t = raw.extendedTextMessage?.text || raw.conversation || q?.text || ''
+      if (t) return await m.send(t)
+    }
 
     let mediaObj
     const type = getQ(m.quoted)
@@ -411,13 +423,58 @@ kord({
   fromMe: true,
 }, async (m, text) => {
   try {
-    if (text.toLowerCase().includes(config().VV_CMD)) {
+    // react with VV_CMD emoji on a view-once message -> forward to owner DM as normal
+    if (m.mtype === 'reactionMessage') {
+      const emo = (m.msg?.text || '').replace(/\uFE0F/g, '')
+      const want = String(config().VV_CMD || '').replace(/\uFE0F/g, '')
+      if (!want || !emo.includes(want)) return
+      const rk = m.msg?.key
+      if (!rk?.id) return
+      const orig = await global.store?.loadMessage?.(rk.remoteJid || m.chat, rk.id)
+        || await global.store?.findMsg?.(rk.id)  // jid mismatch (LID vs phone/group) fallback
+      if (!orig?.message) return
+      const inner = orig.message.viewOnceMessageV2?.message
+        || orig.message.viewOnceMessage?.message
+        || orig.message.viewOnceMessageV2Extension?.message
+        || orig.message
+      // text
+      const t = inner.extendedTextMessage?.text || inner.conversation
+      if (t) return await m.client.sendMessage(m.ownerJid, { text: t }, { quoted: m.data })
+      // media
+      const innerType = Object.keys(inner).find(k => /image|video|audio|sticker|document/.test(k))
+      if (innerType) {
+        const mediaObj = inner[innerType]
+        const base = innerType.replace(/Message$/, '') // imageMessage -> image etc.
+        const damn = await m.client.dlandsave(mediaObj)
+        const msg = base === 'image' ? { image: { url: damn }, caption: mediaObj.caption || '' }
+          : base === 'video' ? { video: { url: damn }, caption: mediaObj.caption || '' }
+          : base === 'audio' ? { audio: { url: damn }, ptt: !!mediaObj.ptt, mimetype: mediaObj.mimetype || 'audio/mpeg' }
+          : base === 'sticker' ? { sticker: { url: damn } }
+          : { document: { url: damn }, mimetype: mediaObj.mimetype, fileName: mediaObj.fileName }
+        await m.client.sendMessage(m.ownerJid, msg, { quoted: m.data })
+        await require("fs").promises.unlink(damn)
+      }
+      return
+    }
+    if ((text || '').replace(/\uFE0F/g, '').toLowerCase().includes(String(config().VV_CMD || '').replace(/\uFE0F/g, ''))) {
       if (
         !m.quoted?.viewOnce &&
         !m.quoted?.viewOnceMessageV2 &&
         m.quoted?.mtype !== "viewOnceMessageV2Extension" &&
         m.quoted?.mtype !== "viewOnceMessageV2"
       ) return
+
+      // view-once TEXT -> send as normal text to owner
+      const q = m.quoted
+      if (q?.mtype === 'extendedTextMessage' || q?.mtype === 'conversation') {
+        const stored = q?.id
+          ? await global.store?.loadMessage?.(q.chat || m.chat, q.id)
+            || await global.store?.findMsg?.(q.id)  // jid mismatch fallback
+          : null
+        const raw = stored?.message || {}
+        const t = raw.extendedTextMessage?.text || raw.conversation || q?.text || ''
+        if (t) return await m.client.sendMessage(m.ownerJid, { text: t }, { quoted: m.data })
+      }
 
       let mediaObj
       const type = getQ(m.quoted)

@@ -410,19 +410,23 @@ cmd: "tovv",
   type: "converter",
 }, async (m, text) => {
   try {
-    if (!(m.image || m.video || m.quoted.image || m.quoted.video || m.quoted.audio)) return await m.send("reply to an image/audio/video")
-    var media = (m.image || m.video) ? m : m.quoted ? m.quoted : null
+    const media = (m.image || m.video) ? m : m.quoted
+    // quoted text → view-once text
+    if (media && !media.image && !media.video && !media.audio && (media.text || media.conversation || media.extendedTextMessage)) {
+      const t = media.text || media.conversation || media.extendedTextMessage?.text
+      if (t) return await m.client.client.message.send(m.chat, {
+        extendedTextMessage: { text: t, viewOnce: true }
+      }, {})
+    }
+    if (!media || !(media.image || media.video || media.audio)) return await m.send("_reply to an image/video/audio/text_")
     var buf = await m.client.downloadMediaMessage(media)
-    if (m.image) {
-    await m.send(buf, { viewOnce: true}, "image")
-    } else if (m.video) {
-    await m.send(buf, { viewOnce: true}, "video")
-    } else if (m.quoted.image) {
-    await m.send(buf, { viewOnce: true}, "image")
-    } else if (m.quoted.video) {
-    await m.send(buf, { viewOnce: true}, "video")
-    } else if (m.quoted.audio) {
-    await m.send(buf, { viewOnce: true}, "audio")
+    if (media.image) {
+      return await m.send(buf, { viewOnce: true }, "image")
+    } else if (media.video) {
+      return await m.send(buf, { viewOnce: true }, "video")
+    } else if (media.audio) {
+      // whatsapp doesn't support view-once audio — send normally
+      return await m.send(buf, {}, "audio")
     }
   } catch (e) {
     console.log("cmd error", e)
