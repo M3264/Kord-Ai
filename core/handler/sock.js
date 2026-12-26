@@ -135,6 +135,22 @@ function groupMeta(meta) {
 class sockE {
     constructor(client) {
         this.client = client
+        // wrap native message.send so direct native sends (e.g. m.client.client.message.send)
+        // are also persisted to the store, like compat sends are
+        if (this.client?.message?.send) {
+            const nativeSend = this.client.message.send.bind(this.client.message)
+            this.client.message.send = async (to, content, options = {}) => {
+                const res = await nativeSend(to, content, options)
+                try {
+                    if (res?.id) global.store?.writeMessage?.({
+                        key: { remoteJid: to, fromMe: true, id: res.id },
+                        message: typeof content === 'object' && content !== null ? content : { conversation: String(content) },
+                        messageTimestamp: Math.floor(Date.now() / 1000),
+                    })
+                } catch (e) { console.error('native outgoing store:', e?.message) }
+                return res
+            }
+        }
         this._connected = false
     }
 
@@ -192,11 +208,13 @@ class sockE {
             }
             throw e
         }
-        return {
+        const out = {
             key: { remoteJid: jid, fromMe: true, id: res.id },
             message: typeof c === 'object' ? c : { conversation: c },
             messageTimestamp: Math.floor(Date.now() / 1000),
         }
+        try { global.store?.writeMessage?.(out) } catch (e) { console.error('outgoing store:', e?.message) }
+        return out
     }
 
     async soundStk(jid, content, opts = {}) {

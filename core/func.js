@@ -1688,6 +1688,8 @@ function toZapo(content, opts = {}) {
     if (opts.ephemeralExpiration != null) options.expirationSeconds = opts.ephemeralExpiration
     if (content.ephemeralExpiration != null) options.expirationSeconds = content.ephemeralExpiration
     if (opts.messageId) options.id = opts.messageId
+    if (opts.viewOnce != null) options.viewOnce = true
+    else if (content.viewOnce != null) options.viewOnce = content.viewOnce
     if (opts.edit || content.edit) options.editKey = opts.edit || content.edit
 
     const contextInfo = ctxInfo(content.contextInfo)
