@@ -42,7 +42,7 @@ kord({
         var media = await m.client.downloadMediaMessage(m.image ? m : m.quoted.image ? m.quoted: null)
         var pic = await upscaleImage(media)
         await m.react("")
-        return await m.send(pic.url, { caption: "> here's your upscaled image.." }, "image")
+        return await m.send(pic, { caption: "> here's your upscaled image.." }, "image")
         } catch (err) {
                 console.error(err)
                 return await m.send(`error ${err}`)
