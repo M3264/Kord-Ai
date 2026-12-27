@@ -244,14 +244,21 @@ async function refreshMuteTimers(data, chat) {
   if (changed) await storeData('blacklisted', data);
   return bl;
 }
+const digitsOf = jid => String(jid || '').split('@')[0].replace(/\D/g, '');
+const sameUser = (aliases, jid) => aliases.has(normalizeCommunityJid(jid)) || [...aliases].some(a => digitsOf(a) && digitsOf(a) === digitsOf(jid));
 async function muteAliases(m, jid) {
-  const aliases = await communityAliases(m, [jid]);
+  const aliases = await communityAliases(m, Array.isArray(jid) ? jid : [jid]);
   const meta = await m.client.groupMetadata(m.chat);
+  let user = null;
   for (const p of meta.participants || []) {
     const ids = [p.id, p.jid, p.phoneNumber, p.lid].map(normalizeCommunityJid).filter(Boolean);
-    if (ids.some(id => aliases.has(id))) ids.forEach(id => aliases.add(id));
+    if (ids.some(id => sameUser(aliases, id))) {
+      ids.forEach(id => aliases.add(id));
+      user = ids.find(id => id.endsWith('@s.whatsapp.net')) || ids.find(id => id.endsWith('@lid')) || user;
+    }
   }
-  return { aliases, meta };
+  if (!user) user = [...aliases].find(id => id.endsWith('@lid')) || [...aliases][0];
+  return { aliases, meta, user };
 }
 async function changeMute(m, text, unmute) {
   if (!m.isGroup) return m.send('_Group only command._');
@@ -275,12 +282,13 @@ async function changeMute(m, text, unmute) {
     if (!user) return m.send('_Reply to, mention, or provide a valid user._');
     const resolved = await muteAliases(m, user);
     aliases = resolved.aliases;
+    user = resolved.user;
     if (!unmute && communityIsAdmin(resolved.meta, aliases)) return m.send('User is an admin');
   }
   return withMuteState(async () => {
     const data = await getData('blacklisted') || {};
     const bl = await refreshMuteTimers(data, m.chat);
-    const matches = sticker ? bl.stk.filter(h => hashes.includes(h)) : bl.users.filter(jid => aliases.has(normalizeCommunityJid(jid)));
+    const matches = sticker ? bl.stk.filter(h => hashes.includes(h)) : bl.users.filter(jid => sameUser(aliases, jid));
     if (unmute) {
       if (!matches.length) return m.send(sticker ? '_sticker is not muted_' : '_User is not muted_');
       for (const value of matches) {
@@ -288,11 +296,13 @@ async function changeMute(m, text, unmute) {
         cancelMuteTimer(m.chat, key);
         removeMute(bl, key);
       }
+      if (!sticker) for (const key of Object.keys(bl.timers)) if (sameUser(aliases, key)) { cancelMuteTimer(m.chat, key); delete bl.timers[key]; }
     } else {
       if (matches.length) return m.send(sticker ? '_sticker is already muted_' : '_User is already muted_');
       const value = sticker ? hashes[0] : user;
       const key = sticker ? `stk_${value}` : value;
-      (sticker ? bl.stk : bl.users).push(value);
+      if (sticker) bl.stk.push(value);
+      else for (const id of aliases) if (/^\d+@(s\.whatsapp\.net|lid)$/.test(id) && !bl.users.includes(id)) bl.users.push(id);
       cancelMuteTimer(m.chat, key);
       delete bl.timers[key];
       if (duration) bl.timers[key] = Date.now() + duration;
@@ -318,10 +328,10 @@ kord({ on: 'all', fromMe: false }, async m => {
       const bl = await refreshMuteTimers(data, m.chat);
       if (!bl.users.length && !bl.stk.length) return;
       if (!await isBotAdmin(m)) return;
-      const sender = m.key.participant || m.sender;
+      const sender = [m.key.participant, m.key.participantAlt, m.sender, m.senderPn, m.lid].filter(Boolean);
       const { aliases, meta } = await muteAliases(m, sender);
       if (communityIsAdmin(meta, aliases)) return;
-      let blocked = bl.users.some(jid => aliases.has(normalizeCommunityJid(jid)));
+      let blocked = bl.users.some(jid => sameUser(aliases, jid));
       if (!blocked && m.sticker && bl.stk.length) {
         const hashes = await stickerHashes(await m.download());
         blocked = bl.stk.some(hash => hashes.includes(hash));

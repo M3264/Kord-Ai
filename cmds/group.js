@@ -33,6 +33,15 @@ if (!global.activeTimers) {
   global.activeTimers = new Map()
 }
 const activeTimers = global.activeTimers
+async function resolveUser(m, user) {
+  const digits = String(user || '').split('@')[0].replace(/\D/g, '')
+  try {
+    const meta = await m.client.groupMetadata(m.chat)
+    const hit = (meta.participants || []).find(p => [p.id, p.jid, p.lid, p.phoneNumber].filter(Boolean).some(v => String(v).split('@')[0].replace(/\D/g, '') === digits))
+    if (hit) return hit.jid || hit.phoneNumber || hit.lid || hit.id
+  } catch {}
+  return parsedJid(String(user || ''))
+}
 let clientInstance
 
 
@@ -207,7 +216,7 @@ cmd: "kick",
     
     if (!user) return await m.send("_✘ Reply to or mention a member_");
     
-    user = (user.includes('@') ? user.split('@')[0] : user).replace(/\D/g, '') + '@s.whatsapp.net'
+    user = await resolveUser(m, user)
     
     if (text === "all") {
     return await m.sendPillButtons("_Kick ALL members? This cannot be undone._", [
@@ -266,7 +275,7 @@ kord({
       if (!numText) return await m.send("_✘ Reply to or mention a member_");
       user = numText;
     }
-    const jid = (user.includes('@') ? user.split('@')[0] : user).replace(/\D/g, '') + '@s.whatsapp.net';
+    const jid = await resolveUser(m, user);
     const formatDuration = (ms) => {
       const parts = [];
       const d = Math.floor(ms / 86400000); if (d) parts.push(`${d}d`);
@@ -320,8 +329,8 @@ cmd: "promote",
     if (!botAd) return await m.send("_*✘Bot Needs To Be Admin!*_");
     var user = m.mentionedJid[0] || m.quoted?.sender || text
     if (!user) return await m.send("_✘ Reply to or mention a member_")
-    if(await isadminn(m, user)) return await m.send("✘ Member is already admin")
-    let jid = parsedJid(user);
+    let jid = await resolveUser(m, user);
+    if(await isadminn(m, jid)) return await m.send("✘ Member is already admin")
     await m.client.groupParticipantsUpdate(m.chat, [jid], "promote");
     return await m.send(`_*✓ @${jid.split("@")[0]} promoted*_`, { mentions: [jid] });
   } catch (e) {
@@ -348,15 +357,15 @@ kord({
         p.id !== m.client.user.id
       );
       if (!admins.length) return await m.send("✘ No demotable admins found");
-      const adminJids = admins.map(p => p.id);
+      const adminJids = admins.map(p => p.jid || p.phoneNumber || p.lid || p.id);
       await m.client.groupParticipantsUpdate(m.chat, adminJids, "demote");
       const mentions = adminJids.map(j => `@${j.split("@")[0]}`).join(", ");
       return await m.send(`✓ Demoted all admins: ${mentions}`, { mentions: adminJids });
     }
     var user = m.mentionedJid[0] || m.quoted?.sender || text;
     if (!user) return await m.send("✘ Reply to or mention an admin");
-    if (!await isadminn(m, user)) return await m.send("✘ Member is not admin");
-    let jid = parsedJid(user);
+    let jid = await resolveUser(m, user);
+    if (!await isadminn(m, jid)) return await m.send("✘ Member is not admin");
     await m.client.groupParticipantsUpdate(m.chat, [jid], "demote");
     return await m.send(`✓ @${jid.split("@")[0]} demoted`, { mentions: [jid] });
 
