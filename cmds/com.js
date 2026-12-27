@@ -183,7 +183,47 @@ async function stickerHashes(mediaBuffer) {
   await img.load(mediaBuffer);
   img.exif = null;
   const normalized = await img.save(null, {});
-  return [require('crypto').createHash('sha256').update(normalized).digest('hex'), normalized.toString('hex').slice(0, 50)];
+  const hashes = [require('crypto').createHash('sha256').update(normalized).digest('hex'), normalized.toString('hex').slice(0, 50)];
+  try { hashes.push(await stickerPrint(mediaBuffer)); } catch {}
+  return hashes;
+}
+async function stickerPrint(buf) {
+  const sharp = require('sharp');
+  const meta = await sharp(buf).metadata();
+  const pages = meta.pages || 1;
+  const picks = [...new Set([0, Math.floor((pages - 1) / 2), pages - 1])];
+  const parts = [];
+  for (const page of picks) {
+    const gray = await sharp(buf, { page }).flatten({ background: '#ffffff' }).resize(17, 16, { fit: 'contain', background: '#ffffff' }).grayscale().raw().toBuffer();
+    let bits = '';
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) bits += gray[y * 17 + x] > gray[y * 17 + x + 1] ? '1' : '0';
+    let dh = '';
+    for (let i = 0; i < bits.length; i += 4) dh += parseInt(bits.slice(i, i + 4), 2).toString(16);
+    const grid = await sharp(buf, { page }).flatten({ background: '#ffffff' }).resize(8, 8, { fit: 'fill' }).removeAlpha().raw().toBuffer();
+    parts.push(`${dh}.${grid.toString('base64')}`);
+  }
+  return `v2:${parts.join(':')}`;
+}
+function stkMatch(stored, hashes) {
+  if (hashes.includes(stored)) return true;
+  const fresh = hashes.find(h => h.startsWith('v2:'));
+  if (!stored.startsWith('v2:') || !fresh) return false;
+  const dist = (a, b) => {
+    let d = 0;
+    for (let i = 0; i < a.length; i++) { let x = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (x) { d += x & 1; x >>= 1; } }
+    return d;
+  };
+  for (const a of stored.slice(3).split(':')) for (const b of fresh.slice(3).split(':')) {
+    const [adh, agrid] = a.split('.');
+    const [bdh, bgrid] = b.split('.');
+    if (dist(adh, bdh) > 40) continue;
+    const ga = Buffer.from(agrid, 'base64'), gb = Buffer.from(bgrid, 'base64');
+    if (ga.length !== gb.length) continue;
+    let mad = 0;
+    for (let i = 0; i < ga.length; i++) mad += Math.abs(ga[i] - gb[i]);
+    if (mad / ga.length <= 20) return true;
+  }
+  return false;
 }
 async function getStickerHash(mediaBuffer) { return (await stickerHashes(mediaBuffer))[0]; }
 
@@ -288,7 +328,7 @@ async function changeMute(m, text, unmute) {
   return withMuteState(async () => {
     const data = await getData('blacklisted') || {};
     const bl = await refreshMuteTimers(data, m.chat);
-    const matches = sticker ? bl.stk.filter(h => hashes.includes(h)) : bl.users.filter(jid => sameUser(aliases, jid));
+    const matches = sticker ? bl.stk.filter(h => stkMatch(h, hashes)) : bl.users.filter(jid => sameUser(aliases, jid));
     if (unmute) {
       if (!matches.length) return m.send(sticker ? '_sticker is not muted_' : '_User is not muted_');
       for (const value of matches) {
@@ -299,7 +339,7 @@ async function changeMute(m, text, unmute) {
       if (!sticker) for (const key of Object.keys(bl.timers)) if (sameUser(aliases, key)) { cancelMuteTimer(m.chat, key); delete bl.timers[key]; }
     } else {
       if (matches.length) return m.send(sticker ? '_sticker is already muted_' : '_User is already muted_');
-      const value = sticker ? hashes[0] : user;
+      const value = sticker ? (hashes.find(h => h.startsWith('v2:')) || hashes[0]) : user;
       const key = sticker ? `stk_${value}` : value;
       if (sticker) bl.stk.push(value);
       else for (const id of aliases) if (/^\d+@(s\.whatsapp\.net|lid)$/.test(id) && !bl.users.includes(id)) bl.users.push(id);
@@ -334,7 +374,7 @@ kord({ on: 'all', fromMe: false }, async m => {
       let blocked = bl.users.some(jid => sameUser(aliases, jid));
       if (!blocked && m.sticker && bl.stk.length) {
         const hashes = await stickerHashes(await m.download());
-        blocked = bl.stk.some(hash => hashes.includes(hash));
+        blocked = bl.stk.some(hash => stkMatch(hash, hashes));
       }
       if (blocked) await m.client.sendMessage(m.chat, { delete: m.key });
     });
