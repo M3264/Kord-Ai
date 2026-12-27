@@ -434,8 +434,11 @@ const startSock = async () => {
 
     if (androidId()) console.log(chalk.cyan('identity: android login, ubuntu pairing'))
 
+    let plugins = []
+
     client = new WaClient({
         store,
+        plugins,
         sessionId: 'default',
         markOnlineOnConnect: toBoolean(config().ALWAYS_ONLINE),
         keepAliveIntervalMs: 30000,
@@ -487,6 +490,10 @@ const startSock = async () => {
             if (!m.key?.id || !m.message) return
             await st.writeMessage(m).catch(() => {})
 
+            if (m.message?.secretEncryptedMessage) {
+                await require('./func').handleAntilinkEdit(m, sock, st).catch(e => console.error('antilink edit error', e))
+                return
+            }
             if (m.message?.protocolMessage) return // handled in message_protocol
             if (m.message?.pollUpdateMessage) return // handled in message_addon
 
@@ -519,7 +526,7 @@ const startSock = async () => {
             if (pm.type === 0) await antidelete(sock, m, { store: st })
             if (pm.editedMessage && (!msgId || m.key?.id !== msgId.id)) {
                 await handleEdit(m, sock, st, config, ownerJid)
-                await require('./func').handleAntilinkEdit(m, sock, st).catch(() => {})
+                await require('./func').handleAntilinkEdit(m, sock, st).catch(e => console.error('antilink edit error', e))
             }
         } catch (e) {
             console.error('protocol route error', e)
@@ -538,10 +545,12 @@ const startSock = async () => {
             }
             if (ev.kind === 'message_edit') {
                 const m = rawMsg(ev)
-                m.message = { protocolMessage: { key: { remoteJid: ev.key.remoteJid, id: ev.targetMessageId, participant: ev.key.participant }, editedMessage: ev.decrypted?.message } }
+                const dec = ev.decrypted?.message
+                const edited = dec?.protocolMessage?.editedMessage || dec?.editedMessage?.message || dec
+                m.message = { protocolMessage: { key: { remoteJid: ev.key.remoteJid, id: ev.targetMessageId, participant: ev.key.participant, participantAlt: ev.key.participantAlt }, editedMessage: edited } }
                 if (!msgId || ev.targetMessageId !== msgId.id) {
                     await handleEdit(m, sock, st, config, ownerJid)
-                    await require('./func').handleAntilinkEdit(m, sock, st).catch(() => {})
+                    await require('./func').handleAntilinkEdit(m, sock, st).catch(e => console.error('antilink edit error', e))
                 }
             }
         } catch (e) {

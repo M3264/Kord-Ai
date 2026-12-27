@@ -1349,6 +1349,7 @@ function messageText(content, depth = 0) {
     'viewOnceMessageV2Extension', 'documentWithCaptionMessage', 'editedMessage']) {
     if (content[wrapper]?.message) fields.push(messageText(content[wrapper].message, depth + 1))
   }
+  if (content.protocolMessage?.editedMessage) fields.push(messageText(content.protocolMessage.editedMessage, depth + 1))
   return fields.filter(value => typeof value === 'string').join('\n')
 }
 
@@ -1370,8 +1371,16 @@ async function handleAntilink(m, text) {
   handled.set(token, now + 10 * 60 * 1000)
   let deleted = false
   const remove = async () => {
-    await m.client.sendMessage(m.chat, { delete: { ...m.key } })
-    deleted = true
+    const parts = [...new Set([m.key.participant, m.key.participantAlt, m.lid, m.senderPn, m.sender].filter(Boolean))]
+    let lastErr
+    for (const participant of parts.length ? parts : [undefined]) {
+      try {
+        await m.client.sendMessage(m.chat, { delete: { remoteJid: m.chat, id: m.key.id, fromMe: false, participant } })
+        deleted = true
+        return
+      } catch (e) { lastErr = e }
+    }
+    throw lastErr
   }
   try {
     const mention = { mentions: [m.sender], q: false }
@@ -1420,6 +1429,8 @@ async function handleAntilinkEdit(raw, sock, store) {
       if (!protocol.key?.id || (protocol.key.remoteJid && protocol.key.remoteJid !== key.remoteJid)) return false
       targetId = protocol.key.id
       editedMessage = protocol.editedMessage
+      while (editedMessage?.protocolMessage?.editedMessage) editedMessage = editedMessage.protocolMessage.editedMessage
+      if (editedMessage?.editedMessage?.message) editedMessage = editedMessage.editedMessage.message
       break
     }
     if (content.editedMessage?.message) {
