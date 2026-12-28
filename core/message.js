@@ -46,8 +46,8 @@ async function smsg(sock, m, str) {
     
     if (m.key) {
         m.id = m.key.id
-        m.isBot = m.id.startsWith('3EB0') && m.id.length === 22
-        m.isBaileys = m.id.startsWith('3EB0') && m.id.length === 22
+        m.isBot = m.id.startsWith('3EB0')
+        m.isBaileys = m.id.startsWith('3EB0')
         m.chat = m.key.remoteJid
         m.fromMe = m.key.fromMe
         m.isGroup = m.chat.endsWith('@g.us')
@@ -151,8 +151,8 @@ async function smsg(sock, m, str) {
             
             m.quoted.chat = m.msg.contextInfo.remoteJid || m.chat
             m.quoted.fromMe = m.quoted.sender === m.user.jid || (!!m.user.lid && m.quoted.sender === m.user.lid) || (!!m.user.lid && m.quoted.lid === m.user.lid)
-            m.quoted.isBot = m.quoted.id ? m.quoted.id.startsWith('3EB0') && m.quoted.id.length === 22 : false
-            m.quoted.isBaileys = m.quoted.id ? m.quoted.id.startsWith('3EB0') && m.quoted.id.length === 22 : false
+            m.quoted.isBot = m.quoted.id ? m.quoted.id.startsWith('3EB0') : false
+            m.quoted.isBaileys = m.quoted.id ? m.quoted.id.startsWith('3EB0') : false
             m.quoted.image = m.quoted.mtype === "imageMessage" ? true : false
             m.quoted.video = m.quoted.mtype === "videoMessage" ? true : false
             m.quoted.audio = m.quoted.mtype === "audioMessage" ? true : false

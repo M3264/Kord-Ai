@@ -3055,3 +3055,101 @@ kord({
     return await m.sendErr(e)
   }
 })
+kord({
+  cmd: "antifake",
+  desc: "kick members with unallowed country codes when they join the group",
+  fromMe: wtype,
+  gc: true,
+  type: "group",
+}, async (m, text) => {
+  try {
+    const args = (text || "").trim().split(/\s+/).filter(Boolean);
+    const option = (args[0] || "").toLowerCase();
+    const data = (await getData("antifake")) || {};
+    const g = data[m.chat] || { on: false, unallow: [] };
+
+    if (!option) {
+      return await m.send(
+"\`\`\`[ Available Antifake config ]\n" +
+`${prefix}antifake on/off
+${prefix}antifake unallow 233,571
+${prefix}antifake allow 44,48
+${prefix}antifake status
+${prefix}antifake list\n\`\`\``);
+    }
+
+    if (option === "list") {
+      if (!g.unallow || !g.unallow.length) {
+        return await m.send("\`\`\`No unallowed codes found\`\`\`");
+      }
+      const list = g.unallow.map((c, i) => `${i + 1}. +${c}`).join("\n");
+      return await m.send(
+`┌─────────❖
+│▸ UNALLOWED CODES
+└─────────❖
+${list}
+└──────────────`);
+    }
+
+    if (option === "status") {
+      return await m.send(
+`┌─────────❖
+│▸ ANTIFAKE CONFIG
+└─────────❖
+│▸ On: ${g.on}
+│▸ Unallowed Codes: ${g.unallow.length}
+└──────────────`);
+    }
+
+    var botAd = await isBotAdmin(m);
+    if (!botAd) return await m.send("_*Bot Needs To Be Admin!*_");
+
+    if (option === "on" || option === "off") {
+      if (g.on === (option === "on")) {
+        return await m.send(`_*Antifake is already ${option}*_`);
+      }
+      g.on = option === "on";
+      data[m.chat] = g;
+      await storeData("antifake", data);
+      return await m.send(`_*Antifake is now ${option}*_`);
+    }
+
+    if (option === "unallow") {
+      const codes = (args[1] || "").split(",").map(c => c.replace(/\D/g, "")).filter(Boolean);
+      if (!codes.length) return await m.send(`_Provide country codes!_\n_Example: .antifake unallow 233,571_`);
+      const fresh = codes.filter(c => !g.unallow.includes(c));
+      const dupes = codes.filter(c => g.unallow.includes(c));
+      if (!fresh.length) {
+        return await m.send(`_*+${dupes.join(", +")} is already in the unallowed list*_`);
+      }
+      g.unallow = [...g.unallow, ...fresh];
+      if (!g.on) g.on = true;
+      data[m.chat] = g;
+      await storeData("antifake", data);
+      let out = `_*Added to unallowed list:*_ +${fresh.join(", +")}`;
+      if (dupes.length) out += `\n_*+${dupes.join(", +")} was already in the list*_`;
+      return await m.send(out);
+    }
+
+    if (option === "allow") {
+      const codes = (args[1] || "").split(",").map(c => c.replace(/\D/g, "")).filter(Boolean);
+      if (!codes.length) return await m.send(`_Provide country codes to allow!_\n_Example: .antifake allow 44,48_`);
+      const present = codes.filter(c => g.unallow.includes(c));
+      const missing = codes.filter(c => !g.unallow.includes(c));
+      if (!present.length) {
+        return await m.send(`_*+${missing.join(", +")} is not in the unallowed list*_`);
+      }
+      g.unallow = g.unallow.filter(c => !present.includes(c));
+      data[m.chat] = g;
+      await storeData("antifake", data);
+      let out = `_*Removed from unallowed list:*_ +${present.join(", +")}`;
+      if (missing.length) out += `\n_*+${missing.join(", +")} was not in the list*_`;
+      return await m.send(out);
+    }
+
+    return await m.send(`_Unknown option "${option}"._\n_Use: on | off | unallow | allow | list | status_`);
+  } catch (e) {
+    console.log("cmd error", e)
+    return await m.sendErr(e)
+  }
+})

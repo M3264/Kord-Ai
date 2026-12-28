@@ -3,7 +3,7 @@ const fs = require('fs')
 
 const config = () => require('../../config')
 const { getData, storeData } = require('../db')
-const { getMeta, lidToJid, zapo } = require('../func')
+const { getMeta, lidToJid, zapo, mySudo, myMods } = require('../func')
 
 const stored = path.join(__dirname, '..', 'store')
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -147,10 +147,27 @@ const handle = async (ev, sock) => {
       }
       
       var akickList = await getData("akick") || []
-      
+
+      // antifake: kick new members whose country code is unallowed
+      const afData = await getData("antifake") || {}
+      const af = afData[ev.id]
+
       for (let num of participants) {
         num = await resolveJid(sock, ev.id, num.phoneNumber || num.id)
-        
+
+        if (af && af.on && Array.isArray(af.unallow) && af.unallow.length && num.endsWith("@s.whatsapp.net")) {
+          const digits = num.split("@")[0].replace(/\D/g, "")
+          const isPrivileged = num === ownerJid || (digits && (mySudo().includes(digits) || myMods().includes(digits)))
+          if (!isPrivileged && digits && af.unallow.some(code => digits.startsWith(code))) {
+            await sock.sendMessage(ev.id, {
+              text: `\`\`\`AntiFake: Kicking @${digits} (unallowed code)..\`\`\``,
+              mentions: [num]
+            })
+            await sock.groupParticipantsUpdate(ev.id, [num], "remove")
+            continue
+          }
+        }
+
         if (akickList.includes(num)) {
           await sock.sendMessage(ev.id, {
             text: `\`\`\`Auto Kicking @${num.split("@")[0]}..\`\`\``,
