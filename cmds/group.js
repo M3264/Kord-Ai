@@ -1344,39 +1344,66 @@ on: "all",
 kord({
   cmd: "akick",
   desc: "auto kick user",
-  fromMe: wtype,
-  gc: true,
-  adminOnly: true,
+  fromMe: true,
   type: "group",
 }, async (m, text) => {
   try {
-    var botAd = await isBotAdmin(m)
-    if (!botAd) return await m.send("_*✘Bot Needs To Be Admin!*_")
+    const args = (text || "").trim().split(/\s+/).filter(Boolean)
+    const sub = (args[0] || "").toLowerCase()
 
-    let args = text.trim().split(/\s+/)
-    let isRemoveCmd = args[0] === "remove"
-    let numberArg = isRemoveCmd ? args[1] : args[0]
-    let user = m.mentionedJid[0] || m.quoted?.sender || (numberArg && `${numberArg.replace(/[^0-9]/g, "")}@s.whatsapp.net`)
-    if (!user) return await m.send("_✘ Reply to or mention a member_\n_to remove use:_\n_akick remove 234xxxxxxx_")
-
-    const jid = parsedJid(user)
-
-    if (isRemoveCmd || text.includes("remove")) {
-      let sdata = await getData("akick")
-      if (!Array.isArray(sdata)) sdata = []
-      if (!sdata.includes(user)) return m.send("_user is not in auto kick_")
-      sdata = sdata.filter(entry => entry !== user)
-      await storeData("akick", JSON.stringify(sdata, null, 2))
-      return m.send("_user is now free_")
+    if (!sub) {
+      return await m.send(
+"\`\`\`[ Available Akick config ]\n" +
+`${prefix}akick add <number/reply/mention>
+${prefix}akick remove <number>
+${prefix}akick list\n\`\`\``)
     }
 
-    let d = await getData("akick") || []
-    d.push(jid)
-    await storeData("akick", d)
-    await m.client.groupParticipantsUpdate(m.chat, [jid[0]], "remove")
-    if (config().KICK_AND_BLOCK) await m.client.updateBlockStatus(jid[0], "block")
-    await m.send(`_*✓ @${jid[0].split("@")[0]} kicked*_`, { mentions: [jid[0]] })
+    if (sub === "list") {
+      const list = (await getData("akick") || []).flat().filter(Boolean)
+      if (!list.length) return await m.send("```No akick numbers found```")
+      const lines = list.map((j, i) => `${i + 1}. ${j.split("@")[0]}`).join("\n")
+      return await m.send(`┌─────────❖\n│▸ AUTO-KICK LIST\n└─────────❖\n${lines}\n└──────────────`)
+    }
 
+    if (sub === "add") {
+      let user = m.quoted?.sender || m.mentionedJid[0] || (args[1] && `${args[1].replace(/[^0-9]/g, "")}@s.whatsapp.net`)
+      if (!user) return await m.send("_✘ Reply to, mention, or provide a number_\n_Example: akick add 234xxxxxxx_")
+      let jid = user.includes("@") ? user : `${user.replace(/[^0-9]/g, "")}@s.whatsapp.net`
+      if (jid.endsWith("@lid")) {
+        const r = await lidToJid(m.client, m.chat, jid)
+        if (r) jid = r
+      }
+      if (!jid.includes("@")) return await m.send("_✘ Could not resolve a kickable JID for that member_")
+      const digits = jid.split("@")[0].replace(/\D/g, "")
+      const d = (await getData("akick") || []).flat().filter(Boolean)
+      if (d.some(e => String(e).split("@")[0].replace(/\D/g, "") === digits)) {
+        return await m.send("_✘ Already in auto kick list_")
+      }
+      d.push(jid)
+      await storeData("akick", d)
+      try {
+        await m.client.groupParticipantsUpdate(m.chat, [jid], "remove")
+        if (config().KICK_AND_BLOCK) await m.client.updateBlockStatus(jid, "block")
+        return await m.send(`_*✓ @${digits} added & kicked*_\n_They will be auto-kicked if they rejoin._`, { mentions: [jid] })
+      } catch (e) {
+        return await m.send(`_*✓ @${digits} added to auto kick*_\n_(will be kicked on next join)_`, { mentions: [jid] })
+      }
+    }
+
+    if (sub === "remove") {
+      const d = (await getData("akick") || []).flat().filter(Boolean)
+      if (!d.length) return await m.send("_✘ Auto kick list is empty_")
+      let digits = args[1] && args[1].replace(/[^0-9]/g, "")
+      if (!digits && (m.quoted?.sender || m.mentionedJid[0])) {
+        digits = (m.quoted?.sender || m.mentionedJid[0]).split("@")[0].replace(/\D/g, "")
+      }
+      if (!digits) return await m.send("_✘ Provide a number or reply to their message_\n_Example: akick remove 234xxxxxxx_")
+      const target = d.find(e => String(e).split("@")[0].replace(/\D/g, "") === digits)
+      if (!target) return await m.send("_✘ Not found in auto kick list_")
+      await storeData("akick", d.filter(e => e !== target))
+      return await m.send(`_*✓ @${digits} removed from auto kick*_`, { mentions: [target] })
+    }
   } catch (e) {
     console.error(e)
     return await m.send(`error in akick ${e}`)
@@ -3061,6 +3088,105 @@ kord({
 
   } catch (e) {
     console.log('cmd error', e)
+    return await m.sendErr(e)
+  }
+})
+kord({
+  cmd: "antifake",
+  desc: "kick members with unallowed country codes when they join the group",
+  fromMe: wtype,
+  gc: true,
+  adminOnly: true,
+  type: "group",
+}, async (m, text) => {
+  try {
+    const args = (text || "").trim().split(/\s+/).filter(Boolean);
+    const option = (args[0] || "").toLowerCase();
+    const data = (await getData("antifake")) || {};
+    const g = data[m.chat] || { on: false, unallow: [] };
+
+    if (!option) {
+      return await m.send(
+"\`\`\`[ Available Antifake config ]\n" +
+`${prefix}antifake on/off
+${prefix}antifake unallow 233,571
+${prefix}antifake allow 44,48
+${prefix}antifake status
+${prefix}antifake list\n\`\`\``);
+    }
+
+    if (option === "list") {
+      if (!g.unallow || !g.unallow.length) {
+        return await m.send("\`\`\`No unallowed codes found\`\`\`");
+      }
+      const list = g.unallow.map((c, i) => `${i + 1}. +${c}`).join("\n");
+      return await m.send(
+`┌─────────❖
+│▸ UNALLOWED CODES
+└─────────❖
+${list}
+└──────────────`);
+    }
+
+    if (option === "status") {
+      return await m.send(
+`┌─────────❖
+│▸ ANTIFAKE CONFIG
+└─────────❖
+│▸ On: ${g.on}
+│▸ Unallowed Codes: ${g.unallow.length}
+└──────────────`);
+    }
+
+    var botAd = await isBotAdmin(m);
+    if (!botAd) return await m.send("_*Bot Needs To Be Admin!*_");
+
+    if (option === "on" || option === "off") {
+      if (g.on === (option === "on")) {
+        return await m.send(`_*Antifake is already ${option}*_`);
+      }
+      g.on = option === "on";
+      data[m.chat] = g;
+      await storeData("antifake", data);
+      return await m.send(`_*Antifake is now ${option}*_`);
+    }
+
+    if (option === "unallow") {
+      const codes = (args[1] || "").split(",").map(c => c.replace(/\D/g, "")).filter(Boolean);
+      if (!codes.length) return await m.send(`_Provide country codes!_\n_Example: .antifake unallow 233,571_`);
+      const fresh = codes.filter(c => !g.unallow.includes(c));
+      const dupes = codes.filter(c => g.unallow.includes(c));
+      if (!fresh.length) {
+        return await m.send(`_*+${dupes.join(", +")} is already in the unallowed list*_`);
+      }
+      g.unallow = [...g.unallow, ...fresh];
+      if (!g.on) g.on = true;
+      data[m.chat] = g;
+      await storeData("antifake", data);
+      let out = `_*Added to unallowed list:*_ +${fresh.join(", +")}`;
+      if (dupes.length) out += `\n_*+${dupes.join(", +")} was already in the list*_`;
+      return await m.send(out);
+    }
+
+    if (option === "allow") {
+      const codes = (args[1] || "").split(",").map(c => c.replace(/\D/g, "")).filter(Boolean);
+      if (!codes.length) return await m.send(`_Provide country codes to allow!_\n_Example: .antifake allow 44,48_`);
+      const present = codes.filter(c => g.unallow.includes(c));
+      const missing = codes.filter(c => !g.unallow.includes(c));
+      if (!present.length) {
+        return await m.send(`_*+${missing.join(", +")} is not in the unallowed list*_`);
+      }
+      g.unallow = g.unallow.filter(c => !present.includes(c));
+      data[m.chat] = g;
+      await storeData("antifake", data);
+      let out = `_*Removed from unallowed list:*_ +${present.join(", +")}`;
+      if (missing.length) out += `\n_*+${missing.join(", +")} was not in the list*_`;
+      return await m.send(out);
+    }
+
+    return await m.send(`_Unknown option "${option}"._\n_Use: on | off | unallow | allow | list | status_`);
+  } catch (e) {
+    console.log("cmd error", e)
     return await m.sendErr(e)
   }
 })

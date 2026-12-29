@@ -3,12 +3,13 @@ const fs = require('fs')
 
 const config = () => require('../../config')
 const { getData, storeData } = require('../db')
-const { getMeta, lidToJid, zapo } = require('../func')
+const { getMeta, lidToJid, zapo, mySudo, myMods } = require('../func')
 
 const stored = path.join(__dirname, '..', 'store')
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const resolveJid = async (sock, groupId, jid) => {
+  if (!jid || typeof jid !== "string") return jid || ""
   if (jid.endsWith("@lid")) {
     return await lidToJid(sock, groupId, jid)
   }
@@ -147,17 +148,60 @@ const handle = async (ev, sock) => {
       }
       
       var akickList = await getData("akick") || []
-      
-      for (let num of participants) {
-        num = await resolveJid(sock, ev.id, num.phoneNumber || num.id)
-        
-        if (akickList.includes(num)) {
+      const lidMap = await getData('lidJids') || {}
+      // normalize akick entries to phone digits (entries may be stored as @lid)
+      const akickPhones = new Set(akickList.map(j => {
+        let jid = String(j)
+        if (jid.endsWith('@lid')) jid = lidMap[jid] || ''
+        return jid.split('@')[0].replace(/\D/g, '')
+      }).filter(Boolean))
+
+      // antifake: kick new members whose country code is unallowed
+      const afData = await getData("antifake") || {}
+      const af = afData[ev.id]
+
+      for (let p of participants) {
+        const rawP = typeof p === "string" ? p : (p.phoneNumber || p.id || "")
+        num = (await resolveJid(sock, ev.id, rawP)) || rawP || ""
+
+        const numDigits = num.split("@")[0].replace(/\D/g, "")
+        const rawDigits = rawP.split("@")[0].replace(/\D/g, "")
+        // SUDO/MODS entries may hold phone digits OR lids — resolve lid entries via lidMap
+        const privDigits = new Set()
+        for (const e of [...mySudo(), ...myMods()]) {
+          let j = String(e)
+          if (j.endsWith("@lid")) j = lidMap[j] || ""
+          const d = j.split("@")[0].replace(/\D/g, "")
+          if (d) privDigits.add(d)
+        }
+        const mappedDigits = rawP.endsWith("@lid") ? String(lidMap[rawP] || "").split("@")[0].replace(/\D/g, "") : ""
+        const isPrivileged = num === ownerJid ||
+          [numDigits, mappedDigits, rawDigits].some(d => d && privDigits.has(d))
+
+        if (af && af.on && Array.isArray(af.unallow) && af.unallow.length && typeof num === "string" && num.endsWith("@s.whatsapp.net")) {
+          const digits = numDigits
+          if (isPrivileged) {
+            console.log('[akick] privileged member (sudo/mods/owner) — skip kicks:', digits)
+          } else if (digits && af.unallow.some(code => digits.startsWith(code))) {
+            await sock.sendMessage(ev.id, {
+              text: `\`\`\`AntiFake: Kicking @${digits} (unallowed code)..\`\`\``,
+              mentions: [num]
+            })
+            await sock.groupParticipantsUpdate(ev.id, [num], "remove")
+            continue
+          }
+        }
+
+        const akickRawDigits = new Set(akickList.map(j => String(j).split("@")[0].replace(/\D/g, "")).filter(Boolean))
+        if (!isPrivileged && ((numDigits && akickPhones.has(numDigits)) || (rawDigits && akickRawDigits.has(rawDigits)))) {
           await sock.sendMessage(ev.id, {
-            text: `\`\`\`Auto Kicking @${num.split("@")[0]}..\`\`\``,
-            mentions: [num]
+            text: `\`\`\`Auto Kicking @${numDigits || rawDigits}..\`\`\``,
+            mentions: [num || rawP]
           })
-          await sock.groupParticipantsUpdate(ev.id, [num], "remove")
+          await sock.groupParticipantsUpdate(ev.id, [num || rawP], "remove")
           continue
+        } else if (isPrivileged && ((numDigits && akickPhones.has(numDigits)) || (rawDigits && akickRawDigits.has(rawDigits)))) {
+          console.log('[akick] akick match but privileged — skipped:', numDigits || rawDigits)
         }
         
         if (gdata[ev.id].events !== false && gdata[ev.id].add !== false) {
@@ -199,6 +243,7 @@ const handle = async (ev, sock) => {
             admins(botJid) && 
             admins(ev.author)) {
           
+          await sock.groupParticipantsUpdate(ev.id, [ev.author], "demote")
           var adtext = `❐ @${ev.author.split('@')[0]}, You shouldn't demote @${participant.split('@')[0]}`
           await sock.sendMessage(ev.id, {
             text: adtext,
@@ -237,6 +282,7 @@ const handle = async (ev, sock) => {
             admins(botJid) && 
             admins(ev.author)) {
           
+          await sock.groupParticipantsUpdate(ev.id, [ev.author], "demote")
           var aptext = `❐ @${ev.author.split('@')[0]}, You shouldn't promote @${participant.split('@')[0]}`
           await sock.sendMessage(ev.id, {
             text: aptext,
