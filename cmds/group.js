@@ -33,6 +33,15 @@ if (!global.activeTimers) {
   global.activeTimers = new Map()
 }
 const activeTimers = global.activeTimers
+async function resolveUser(m, user) {
+  const digits = String(user || '').split('@')[0].replace(/\D/g, '')
+  try {
+    const meta = await m.client.groupMetadata(m.chat)
+    const hit = (meta.participants || []).find(p => [p.id, p.jid, p.lid, p.phoneNumber].filter(Boolean).some(v => String(v).split('@')[0].replace(/\D/g, '') === digits))
+    if (hit) return hit.jid || hit.phoneNumber || hit.lid || hit.id
+  } catch {}
+  return parsedJid(String(user || ''))
+}
 let clientInstance
 
 
@@ -207,7 +216,7 @@ cmd: "kick",
     
     if (!user) return await m.send("_✘ Reply to or mention a member_");
     
-    user = (user.includes('@') ? user.split('@')[0] : user).replace(/\D/g, '') + '@s.whatsapp.net'
+    user = await resolveUser(m, user)
     
     if (text === "all") {
     return await m.sendPillButtons("_Kick ALL members? This cannot be undone._", [
@@ -266,7 +275,7 @@ kord({
       if (!numText) return await m.send("_✘ Reply to or mention a member_");
       user = numText;
     }
-    const jid = (user.includes('@') ? user.split('@')[0] : user).replace(/\D/g, '') + '@s.whatsapp.net';
+    const jid = await resolveUser(m, user);
     const formatDuration = (ms) => {
       const parts = [];
       const d = Math.floor(ms / 86400000); if (d) parts.push(`${d}d`);
@@ -320,8 +329,8 @@ cmd: "promote",
     if (!botAd) return await m.send("_*✘Bot Needs To Be Admin!*_");
     var user = m.mentionedJid[0] || m.quoted?.sender || text
     if (!user) return await m.send("_✘ Reply to or mention a member_")
-    if(await isadminn(m, user)) return await m.send("✘ Member is already admin")
-    let jid = parsedJid(user);
+    let jid = await resolveUser(m, user);
+    if(await isadminn(m, jid)) return await m.send("✘ Member is already admin")
     await m.client.groupParticipantsUpdate(m.chat, [jid], "promote");
     return await m.send(`_*✓ @${jid.split("@")[0]} promoted*_`, { mentions: [jid] });
   } catch (e) {
@@ -348,15 +357,15 @@ kord({
         p.id !== m.client.user.id
       );
       if (!admins.length) return await m.send("✘ No demotable admins found");
-      const adminJids = admins.map(p => p.id);
+      const adminJids = admins.map(p => p.jid || p.phoneNumber || p.lid || p.id);
       await m.client.groupParticipantsUpdate(m.chat, adminJids, "demote");
       const mentions = adminJids.map(j => `@${j.split("@")[0]}`).join(", ");
       return await m.send(`✓ Demoted all admins: ${mentions}`, { mentions: adminJids });
     }
     var user = m.mentionedJid[0] || m.quoted?.sender || text;
     if (!user) return await m.send("✘ Reply to or mention an admin");
-    if (!await isadminn(m, user)) return await m.send("✘ Member is not admin");
-    let jid = parsedJid(user);
+    let jid = await resolveUser(m, user);
+    if (!await isadminn(m, jid)) return await m.send("✘ Member is not admin");
     await m.client.groupParticipantsUpdate(m.chat, [jid], "demote");
     return await m.send(`✓ @${jid.split("@")[0]} demoted`, { mentions: [jid] });
 
@@ -1335,39 +1344,66 @@ on: "all",
 kord({
   cmd: "akick",
   desc: "auto kick user",
-  fromMe: wtype,
-  gc: true,
-  adminOnly: true,
+  fromMe: true,
   type: "group",
 }, async (m, text) => {
   try {
-    var botAd = await isBotAdmin(m)
-    if (!botAd) return await m.send("_*✘Bot Needs To Be Admin!*_")
+    const args = (text || "").trim().split(/\s+/).filter(Boolean)
+    const sub = (args[0] || "").toLowerCase()
 
-    let args = text.trim().split(/\s+/)
-    let isRemoveCmd = args[0] === "remove"
-    let numberArg = isRemoveCmd ? args[1] : args[0]
-    let user = m.mentionedJid[0] || m.quoted?.sender || (numberArg && `${numberArg.replace(/[^0-9]/g, "")}@s.whatsapp.net`)
-    if (!user) return await m.send("_✘ Reply to or mention a member_\n_to remove use:_\n_akick remove 234xxxxxxx_")
-
-    const jid = parsedJid(user)
-
-    if (isRemoveCmd || text.includes("remove")) {
-      let sdata = await getData("akick")
-      if (!Array.isArray(sdata)) sdata = []
-      if (!sdata.includes(user)) return m.send("_user is not in auto kick_")
-      sdata = sdata.filter(entry => entry !== user)
-      await storeData("akick", JSON.stringify(sdata, null, 2))
-      return m.send("_user is now free_")
+    if (!sub) {
+      return await m.send(
+"\`\`\`[ Available Akick config ]\n" +
+`${prefix}akick add <number/reply/mention>
+${prefix}akick remove <number>
+${prefix}akick list\n\`\`\``)
     }
 
-    let d = await getData("akick") || []
-    d.push(jid)
-    await storeData("akick", d)
-    await m.client.groupParticipantsUpdate(m.chat, [jid[0]], "remove")
-    if (config().KICK_AND_BLOCK) await m.client.updateBlockStatus(jid[0], "block")
-    await m.send(`_*✓ @${jid[0].split("@")[0]} kicked*_`, { mentions: [jid[0]] })
+    if (sub === "list") {
+      const list = (await getData("akick") || []).flat().filter(Boolean)
+      if (!list.length) return await m.send("```No akick numbers found```")
+      const lines = list.map((j, i) => `${i + 1}. ${j.split("@")[0]}`).join("\n")
+      return await m.send(`┌─────────❖\n│▸ AUTO-KICK LIST\n└─────────❖\n${lines}\n└──────────────`)
+    }
 
+    if (sub === "add") {
+      let user = m.quoted?.sender || m.mentionedJid[0] || (args[1] && `${args[1].replace(/[^0-9]/g, "")}@s.whatsapp.net`)
+      if (!user) return await m.send("_✘ Reply to, mention, or provide a number_\n_Example: akick add 234xxxxxxx_")
+      let jid = user.includes("@") ? user : `${user.replace(/[^0-9]/g, "")}@s.whatsapp.net`
+      if (jid.endsWith("@lid")) {
+        const r = await lidToJid(m.client, m.chat, jid)
+        if (r) jid = r
+      }
+      if (!jid.includes("@")) return await m.send("_✘ Could not resolve a kickable JID for that member_")
+      const digits = jid.split("@")[0].replace(/\D/g, "")
+      const d = (await getData("akick") || []).flat().filter(Boolean)
+      if (d.some(e => String(e).split("@")[0].replace(/\D/g, "") === digits)) {
+        return await m.send("_✘ Already in auto kick list_")
+      }
+      d.push(jid)
+      await storeData("akick", d)
+      try {
+        await m.client.groupParticipantsUpdate(m.chat, [jid], "remove")
+        if (config().KICK_AND_BLOCK) await m.client.updateBlockStatus(jid, "block")
+        return await m.send(`_*✓ @${digits} added & kicked*_\n_They will be auto-kicked if they rejoin._`, { mentions: [jid] })
+      } catch (e) {
+        return await m.send(`_*✓ @${digits} added to auto kick*_\n_(will be kicked on next join)_`, { mentions: [jid] })
+      }
+    }
+
+    if (sub === "remove") {
+      const d = (await getData("akick") || []).flat().filter(Boolean)
+      if (!d.length) return await m.send("_✘ Auto kick list is empty_")
+      let digits = args[1] && args[1].replace(/[^0-9]/g, "")
+      if (!digits && (m.quoted?.sender || m.mentionedJid[0])) {
+        digits = (m.quoted?.sender || m.mentionedJid[0]).split("@")[0].replace(/\D/g, "")
+      }
+      if (!digits) return await m.send("_✘ Provide a number or reply to their message_\n_Example: akick remove 234xxxxxxx_")
+      const target = d.find(e => String(e).split("@")[0].replace(/\D/g, "") === digits)
+      if (!target) return await m.send("_✘ Not found in auto kick list_")
+      await storeData("akick", d.filter(e => e !== target))
+      return await m.send(`_*✓ @${digits} removed from auto kick*_`, { mentions: [target] })
+    }
   } catch (e) {
     console.error(e)
     return await m.send(`error in akick ${e}`)
@@ -3060,6 +3096,7 @@ kord({
   desc: "kick members with unallowed country codes when they join the group",
   fromMe: wtype,
   gc: true,
+  adminOnly: true,
   type: "group",
 }, async (m, text) => {
   try {

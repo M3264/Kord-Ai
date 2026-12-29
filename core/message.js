@@ -17,6 +17,8 @@ const { getContentType, jidNormalizedUser } = require('./func')
 const WA_DEFAULT_EPHEMERAL = 604800
 
 const lidCache = new Map()
+let lidSaveTimer = null
+const lidPending = new Set()
 
 async function getLid(sock, chat, lid) {
     const key = `${chat}:${lid}`
@@ -57,6 +59,25 @@ async function smsg(sock, m, str) {
         m.senderPn = m.key?.participantAlt || m.key?.remoteJidAlt ||
             (m.sender.endsWith('@lid') && m.isGroup ? await getLid(sock, m.chat, m.sender).catch(() => null) : null) ||
             m.sender
+
+        // capture lid -> phone mapping from every incoming group message (debounced persist)
+        if (m.lid && m.senderPn?.endsWith('@s.whatsapp.net') && !lidCache.has(`${m.chat}:${m.lid}`)) {
+            lidCache.set(`${m.chat}:${m.lid}`, m.senderPn)
+            lidPending.add(m.lid)
+            clearTimeout(lidSaveTimer)
+            lidSaveTimer = setTimeout(async () => {
+                try {
+                    const cur = await getData('lidJids') || {}
+                    let changed = false
+                    for (const lid of lidPending) {
+                        const phone = lidCache.get(`${m.chat}:${lid}`)
+                        if (phone && !cur[lid]) { cur[lid] = phone; changed = true }
+                    }
+                    if (changed) await storeData('lidJids', cur)
+                    lidPending.clear()
+                } catch (e) { console.log('lidJids save failed:', e.message) }
+            }, 30000)
+        }
         
         if (m.isGroup) {
             m.client = sock
